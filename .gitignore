@@ -70,5 +70,8 @@ vincent_do_achievement_bank_2.json
 Vincent_Do_Resume_12_0.pdf
 vincent_do_headshot.png
 
+# Puppeteer browser for scripts/verify-ui.mjs (npx @puppeteer/browsers install chrome@stable)
+/chrome/
+
 # Held-back project media (HeH+). Kept outside public/ so no build uploads it.
 /held-back/
