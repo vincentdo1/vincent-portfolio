@@ -110,7 +110,7 @@ export function ContactDialog({
       setErrorMsg(
         controller.signal.reason === "timeout"
           ? "The request took too long. Please retry, or email me directly."
-          : "Network error — please check your connection and retry.",
+          : "Network error. Please check your connection and retry.",
       );
       setStatus("error");
     } finally {
@@ -175,7 +175,7 @@ export function ContactDialog({
             Message sent
           </h4>
           <p className="text-sm text-muted-foreground mb-6 max-w-sm mx-auto">
-            Thanks for reaching out — I&apos;ll get back to you soon.
+            Thanks for reaching out. I&apos;ll get back to you soon.
           </p>
           <button
             onClick={handleClose}
@@ -191,7 +191,7 @@ export function ContactDialog({
       ) : (
         <form onSubmit={handleSubmit}>
           <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-            Send a role, team, or project note and it&apos;ll land in my inbox.
+            Send a note about my work or yours, and it&apos;ll land in my inbox.
           </p>
 
           <div className="grid gap-4">
@@ -254,7 +254,7 @@ export function ContactDialog({
                 required
                 disabled={sending}
                 maxLength={5000}
-                placeholder="Tell me what you're hiring for."
+                placeholder="Tell me what you're building."
                 rows={5}
                 className="w-full px-3 py-2 bg-background border border-input focus:border-primary text-sm font-mono placeholder:text-muted-foreground/80 transition-colors resize-none disabled:opacity-60"
               />
@@ -290,7 +290,7 @@ export function ContactDialog({
           )}
 
           <p className="mt-4 text-xs text-muted-foreground/80 leading-relaxed">
-            Used only to reply to you. Delivered through an email provider —
+            Used only to reply to you. Delivered through an email provider and
             never added to a list.
           </p>
 

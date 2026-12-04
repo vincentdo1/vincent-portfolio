@@ -32,7 +32,9 @@ export function ContactSection() {
             Your move
           </h2>
           <p className="mt-3 text-muted-foreground max-w-md">
-            {contact.availability} Based in {site.location}, open to relocation.
+            {contact.availability} Based in {site.location}.
+            {/* TODO: restore ", open to relocation" together with the intro's
+                Relocation readout when Vincent wants to signal a move. */}
           </p>
         </div>
 

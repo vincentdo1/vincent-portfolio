@@ -8,7 +8,10 @@ import { ProfileSection } from "@/components/profile/profile-section";
 import { ContactSection } from "@/components/sections/contact-section";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { ContactProvider } from "@/components/contact/contact-provider";
-import { projects, site } from "@/lib/content";
+import { experiences, projects, site } from "@/lib/content";
+
+// read from the role list so a job change cannot leave this behind again
+const currentEmployer = experiences.find((e) => e.current)?.company;
 
 const personJsonLd = {
   "@context": "https://schema.org",
@@ -16,15 +19,17 @@ const personJsonLd = {
   name: site.name,
   jobTitle: site.role,
   url: "https://vmd306.com",
-  worksFor: { "@type": "Organization", name: "Boeing" },
+  ...(currentEmployer && {
+    worksFor: { "@type": "Organization", name: currentEmployer },
+  }),
   alumniOf: {
     "@type": "CollegeOrUniversity",
     name: "University of Illinois Urbana-Champaign",
   },
   address: {
     "@type": "PostalAddress",
-    addressLocality: "St. Louis",
-    addressRegion: "MO",
+    addressLocality: "Chicago",
+    addressRegion: "IL",
     addressCountry: "US",
   },
   sameAs: [site.github, site.linkedin, site.chesscom],

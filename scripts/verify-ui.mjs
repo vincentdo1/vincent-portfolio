@@ -115,16 +115,18 @@ console.log("\nNAVIGATION AND SCANNING");
     "contact",
     "chess-engine",
     "airport-routing",
+    "northrop-grumman",
     "boeing",
     "expedia-group",
     "uw-madison",
   ])
     ok(`#${id} anchor exists`, (await p.$(`#${id}`)) !== null);
 
-  // Browser Find can locate all five subjects at once, no scrolling
+  // Browser Find can locate all six subjects at once, no scrolling
   for (const term of [
     "Neural network",
     "Airports routing",
+    "Northrop Grumman",
     "Boeing",
     "Expedia",
     "UW–Madison",
@@ -247,6 +249,7 @@ console.log("\nNO JS");
   for (const term of [
     "Neural network",
     "Airports routing",
+    "Northrop Grumman",
     "Boeing",
     "Expedia",
   ])

@@ -2,9 +2,19 @@ import { cn } from "@/lib/utils";
 import type { Readout as ReadoutItem } from "@/lib/content";
 
 /**
- * The three-value instrument readout used by the intro, projects, and roles.
+ * Columns per item count. Literal class names so Tailwind generates them; a
+ * count with no entry falls back to three.
+ */
+const COLUMNS: Record<number, string> = {
+  2: "xs:grid-cols-2",
+  3: "xs:grid-cols-3",
+};
+
+/**
+ * The instrument readout used by the intro, projects, and roles: three
+ * values, or two where a value is parked (the intro's Relocation).
  *
- * A fixed three-column grid, not a content-sized `inline-block`: the old
+ * A fixed equal-column grid, not a content-sized `inline-block`: the old
  * version resized with its content, so the same component was a different
  * width on every card and long values ("1,650+ rps", "iOS · Android") pushed
  * their neighbours around or collided at narrow widths.
@@ -29,8 +39,11 @@ export function Readout({
         // The page's overflow-x-clip hid it from a document-width check.
         //
         // gap-px over a bordered background paints the dividers, so the cells
-        // stay equal width whatever the content length.
-        "grid grid-cols-1 xs:grid-cols-3 gap-px border border-border/60 bg-border/60",
+        // stay equal width whatever the content length. The column count must
+        // match the item count: an empty column shows as a solid border-colour
+        // block, because the background is what draws the dividers.
+        "grid grid-cols-1 gap-px border border-border/60 bg-border/60",
+        COLUMNS[items.length] ?? "xs:grid-cols-3",
         className,
       )}
     >

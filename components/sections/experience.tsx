@@ -16,8 +16,11 @@ import type { ShapeKey } from "@/lib/three/shapes";
  * vertical band and tie at distance zero the way the side-by-side project
  * cards did. If this list ever becomes multi-column, move the registration up
  * to the section like Featured Work.
+ *
+ * Must follow `experiences` order and match `SHAPE_ORDER` in
+ * `lib/three/shapes.ts`, or scrolling down makes the field run backwards.
  */
-const ROLE_SHAPES: ShapeKey[] = ["rocket", "handset", "dna"];
+const ROLE_SHAPES: ShapeKey[] = ["chip", "rocket", "handset", "dna"];
 
 /**
  * Roles, reverse-chronological, in normal flow.

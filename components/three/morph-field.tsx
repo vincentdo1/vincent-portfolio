@@ -117,6 +117,9 @@ function dwell(u: number) {
  */
 const POSES: Record<ShapeKey, { rx: number; ry: number; s: number }> = {
   scatter: { rx: 0.1, ry: 0, s: 1 },
+  // the board lies flat, so it needs a real tilt to read as anything but a
+  // line; turned so the package's corner points at the viewer
+  chip: { rx: 0.62, ry: 0.72, s: 1 },
   rocket: { rx: 0.02, ry: 0.35, s: 1 },
   brain: { rx: 0.14, ry: 1.32, s: 1.18 },
   // helix and handset both read as flat silhouettes, so keep them near front-on

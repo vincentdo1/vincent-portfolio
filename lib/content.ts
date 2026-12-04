@@ -7,6 +7,16 @@
  * changes, update here first — the intro, the project cards, and the role
  * cards all lean on these few numbers.
  *
+ * The Northrop Grumman role (Nov 2026) is newer than resume 12.0 and came from
+ * Vincent directly. Two rules for it:
+ *
+ * - Keep it generic. No program, customer, or platform names, and no radio or
+ *   RF framing: the page has to read to NVIDIA, FPGA trading firms, and
+ *   Applied Intuition/Materials as well as to defense.
+ * - Claim only what he does. He writes C++ against a shared SDK and debugs
+ *   into it. He uses the firmware but does not write it, so "firmware" must
+ *   not appear as his work.
+ *
  * Voice: first person, plain, specific. No em-dash appositives, no closing
  * aphorisms, no rule-of-three lists. If a sentence could sit on any engineer's
  * site, it does not belong on this one.
@@ -15,8 +25,8 @@
 export const site = {
   name: "Vincent Do",
   role: "Software Engineer",
-  focusAreas: "Backend / Infrastructure / ML",
-  location: "St. Louis, MO",
+  focusAreas: "Embedded / Real-time / ML",
+  location: "Chicago, IL",
   email: "vincentdo306@gmail.com",
   github: "https://github.com/vincentdo1",
   githubHandle: "vincentdo1",
@@ -38,7 +48,7 @@ const urls = {
     "https://cgsi.wisc.edu/2021/09/20/team-research-presents-a-new-approach-for-summer-undergraduate-research-programs/",
 } as const;
 
-/** A three-value instrument readout, rendered as a <dl> grid. */
+/** A two- or three-value instrument readout, rendered as a <dl> grid. */
 export type Readout = { label: string; value: string };
 
 /**
@@ -51,12 +61,15 @@ export type Readout = { label: string; value: string };
  */
 export const intro = {
   title: "Vincent Do",
-  body: "I write backend and infrastructure code. Right now that means real-time C++ on Linux at Boeing; before that, Kotlin services at Expedia and ML training pipelines at school.",
+  body: "I work across hardware and software. Right now that means embedded C++ on FPGA-based hardware at Northrop Grumman; before that, real-time C++ on Linux at Boeing. In my free time, I enjoy learning anything AI-related, like reading about transformers, then building ML training pipelines with CUDA.",
   hook: "National Master at chess. Volleyball player winning tournaments. Experimenting new hobbies.",
   readout: [
-    { label: "Base", value: "St. Louis, MO" },
+    { label: "Base", value: "Chicago, IL" },
     { label: "Clearance", value: "Secret" },
-    { label: "Relocation", value: "Open" },
+    // TODO: bring back when Vincent wants to signal a move. Hidden for now so
+    // coworkers don't read the page as a job search. The contact section's
+    // "open to relocation" is parked the same way.
+    // { label: "Relocation", value: "Open" },
   ] as Readout[],
 } as const;
 
@@ -145,18 +158,33 @@ export type Experience = {
  * one-liner the dossier used to carry separately. Keeping both was the fix for
  * a real duplication problem: the stage and the dossier row used to say the
  * same thing twice. Now each role appears once, and `note` is only present
- * where it adds facts the body does not (SDK ownership, VIP Access badges).
+ * where it adds facts the body does not (performance and the hardware list,
+ * SDK ownership, VIP Access badges).
  */
 export const experiences: Experience[] = [
   {
+    company: "Northrop Grumman",
+    role: "Embedded Software Engineer",
+    period: "Nov 2026 — Present",
+    location: "Chicago, IL",
+    current: true,
+    title: "Embedded software",
+    body: "I write embedded C++ against a shared SDK that adapts software to FPGA-based hardware, and I debug down into the SDK itself. Channel data is gathered into buffers as it arrives, processed, and sent back out to the hardware.",
+    note: "I make sure the software gets the most out of the hardware through caching, buffers, and contiguous data. I also configure signal generators (pulse, amplitude, frequency) and work with power supplies and board support packages (BSPs).",
+    readout: [
+      { label: "Hardware", value: "FPGA · PSU" },
+      { label: "Shared SDK", value: "10+ repos" },
+      { label: "Builds", value: "Podman" },
+    ],
+  },
+  {
     company: "Boeing",
     role: "Software Engineer",
-    period: "Aug 2024 — Present",
+    period: "Aug 2024 — Oct 2026",
     location: "Berkeley, MO",
-    current: true,
     title: "Real-time delivery",
-    body: "Production C++ that moves real-time navigation streams into embedded flight displays. I test the throughput and latency of radars and sensors. I research ways to modernize our system.",
-    note: "I own the message protocol, the internal SDK, and release readiness for a shared framework that 60+ modules depend on.",
+    body: "Production C++ that moves real-time navigation streams into embedded flight displays. I tested the throughput and latency of radars and sensors. I researched ways to modernize the system.",
+    note: "I owned the message protocol, the internal SDK, and release readiness for a shared framework that 60+ modules depend on.",
     readout: [
       { label: "Modules", value: "60+" },
       { label: "Streams", value: "6+" },
@@ -212,7 +240,7 @@ export const capabilities: Capability[] = [
     code: "01",
     title: "Real-time systems",
     body: "Embedded and real-time work, where a late message can affect life-altering decisions. I spend most of my time a layer below the feature. The wire format, the SDK, the parts other teams shouldn't have to think about.",
-    tools: ["C++20", "TCP/UDP", "Linux", "Docker"],
+    tools: ["C++20", "FPGA", "BSP", "TCP/UDP", "Linux"],
   },
   {
     code: "02",
@@ -223,7 +251,7 @@ export const capabilities: Capability[] = [
   {
     code: "03",
     title: "ML systems",
-    body: "I build neural networks and work with computer vision libraries like MediaPipe and Ultralytics. I'm fascinated by machines that mimic human perception, and making that work at scale excites me.",
+    body: "I build neural networks, train them on GPUs, and work with computer vision libraries like MediaPipe and Ultralytics. I'm fascinated by machines that mimic human perception, and making that work at scale excites me.",
     tools: ["PyTorch", "CUDA", "Flask", "Hugging Face"],
   },
   {
@@ -239,33 +267,38 @@ export const capabilities: Capability[] = [
  *
  * This was 37 chips across four columns, which reads as keyword stuffing and
  * flattens everything to equal weight. It is now the ~18 that are load-bearing
- * for backend / infrastructure / ML roles; the résumé stays the exhaustive
- * list, and the capability cards and projects show these tools in context.
+ * for embedded / backend / ML roles; the résumé stays the exhaustive list, and
+ * the capability cards and projects show these tools in context.
+ *
+ * Four groups, because the grid is four columns at `lg`: a fifth group would
+ * wrap onto a row of its own. That is why Backend and Infrastructure share a
+ * group now that Embedded has one.
  *
  * Dropped from the rendered set (still on the résumé): Java, C#, JavaScript,
- * HTTP/1.1, Thread pools, Backpressure, MongoDB, Protocol design, Jenkins,
- * CMake/CTest, GCP, Fly.io, Git, Catch2, unit/integration testing, API & load
- * testing, health & readiness checks.
+ * TypeScript, HTTP/1.1, Thread pools, Backpressure, GraphQL, Node.js, MongoDB,
+ * Protocol design, Jenkins, CMake/CTest, GCP, Cloudflare, Fly.io, Git, Catch2,
+ * unit/integration testing, API & load testing, health & readiness checks.
  */
 export const techStack = [
   {
     label: "Languages",
-    items: ["C++20", "Python", "Kotlin", "TypeScript", "SQL"],
+    items: ["C++20", "Python", "Kotlin", "SQL"],
   },
   {
-    label: "Backend",
+    label: "Embedded",
+    items: ["FPGA", "BSP", "Multithreading", "TCP/UDP sockets"],
+  },
+  {
+    label: "Backend & infra",
     items: [
       "REST APIs",
-      "GraphQL",
-      "TCP/UDP sockets",
-      "Multithreading",
-      "Node.js",
       "PostgreSQL",
+      "Podman",
+      "Docker",
+      "Linux",
+      "CI/CD",
+      "GitHub Actions",
     ],
-  },
-  {
-    label: "Infrastructure",
-    items: ["Docker", "Linux", "CI/CD", "GitHub Actions", "Cloudflare"],
   },
   {
     label: "ML & testing",
@@ -274,7 +307,7 @@ export const techStack = [
 ] as const;
 
 export const profile = {
-  lead: "I work on the parts of a system that aren't allowed to be wrong, where every detail matters. Most of what I build is backend, real-time, or the infrastructure that keeps both honest.",
+  lead: "I work on the parts of a system that aren't allowed to be wrong, where every detail matters. Most of what I build is embedded, real-time, or the infrastructure that keeps both honest.",
   offClock:
     "Away from work: chess, cooking, volleyball, and a questionable amount of time on Pokémon.",
   alsoBuilt:
@@ -299,5 +332,6 @@ export const education = {
 //   https://github.com/vincentdo1/helium-hydride-visualizer
 
 export const contact = {
-  availability: "I'm looking for backend, infrastructure, or ML systems work.",
+  availability:
+    "Open to conversations about work across hardware, software, and ML.",
 } as const;

@@ -30,7 +30,7 @@ const siteUrl =
 
 const title = "Vincent Do // Software Engineer";
 const description =
-  "Software engineer focused on backend, infrastructure, and ML systems. Real-time C++ at Boeing, former Expedia SDE intern, UIUC CS & Chemistry alum.";
+  "Software engineer in Chicago focused on embedded, real-time, and ML systems. C++ at Northrop Grumman, formerly Boeing and Expedia. UIUC CS & Chemistry alum.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

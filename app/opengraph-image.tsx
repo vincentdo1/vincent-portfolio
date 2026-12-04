@@ -143,7 +143,7 @@ export default async function OgImage() {
               background: "#85ED50",
             }}
           />
-          Software Engineer · Boeing · St. Louis
+          Software Engineer · Northrop Grumman · Chicago
         </div>
         <div
           style={{

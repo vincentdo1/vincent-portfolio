@@ -10,6 +10,7 @@
 
 export type ShapeKey =
   | "scatter"
+  | "chip"
   | "rocket"
   | "handset"
   | "brain"
@@ -35,10 +36,16 @@ export type ShapeKey =
  * so the chess brain sat behind the Airport Routing card and the globe was
  * unreachable at any scroll position.
  *
- * The rule that follows: register per item where items **stack** (the three
+ * The rule that follows: register per item where items **stack** (the
  * experience roles are a single-column `<ol>`, so they can never tie), and
  * per section where they **can share a row** (Featured Work owns one shape
  * for both cards).
+ *
+ * Only these shapes are built, once, when the canvas mounts: one
+ * `count × 3` Float32Array each (~260 KB at the 22,000-point budget). The GPU
+ * only ever holds the two being morphed between, and the point count never
+ * changes, so a section added here costs that one array and no extra
+ * per-frame work.
  *
  * `tree`, `network` and `mesh` are generated and posed but unused. `tree` is a
  * chess search tree pruning to one bright principal variation; it has been
@@ -47,6 +54,7 @@ export type ShapeKey =
 export const SHAPE_ORDER: ShapeKey[] = [
   "scatter", // intro
   "brain", // #work — one shape, both project cards
+  "chip", // #northrop-grumman
   "rocket", // #boeing
   "handset", // #expedia-group
   "dna", // #uw-madison
@@ -187,6 +195,277 @@ function rocket(out: Float32Array, count: number, rng: Rng) {
       Math.cos(t) * (R + 0.05),
       band + jitter(rng, 0.02),
       Math.sin(t) * (R + 0.05),
+    );
+  }
+}
+
+/* ── chip ────────────────────────────────────────────────────────────────── */
+/**
+ * A packaged FPGA on a circuit board. The die is a grid of logic blocks with
+ * two hard-block columns (block RAM / DSP) running its full height, the way
+ * real floorplans are laid out. Gull-wing leads step down each side of the
+ * package, traces fan out across the board to vias, and a decoupling cap
+ * sits in each corner the traces leave empty.
+ *
+ * It lies flat in the x–z plane. Edge-on it is a line, so its pose tilts it
+ * toward the camera, which also separates board, package, and die into
+ * visible layers.
+ */
+function chip(out: Float32Array, count: number, rng: Rng) {
+  type P = [number, number, number];
+  type Seg = [P, P];
+
+  // half-widths and heights
+  const BOARD = 2.2;
+  const PKG = 0.98;
+  const DIE = 0.6;
+  const Y_BOARD = -0.3;
+  const Y_PKG_LOW = -0.2;
+  const Y_PKG_TOP = 0.05;
+  const Y_DIE = 0.09;
+  const PINS = 12; // per side
+  const FOOT = PKG + 0.34; // where a lead lands on the board
+  const LIMIT = BOARD - 0.16; // traces stop short of the edge
+
+  // [outward x, outward z, along x, along z] for each side of the square
+  const SIDES: [number, number, number, number][] = [
+    [1, 0, 0, 1],
+    [-1, 0, 0, 1],
+    [0, 1, 1, 0],
+    [0, -1, 1, 0],
+  ];
+
+  /** A sampler that picks points uniformly by length along `segs`. */
+  const along = (segs: Seg[]) => {
+    const cum: number[] = [];
+    let total = 0;
+    for (const [a, b] of segs) {
+      total += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      cum.push(total);
+    }
+    return (): P => {
+      const r = rng() * total;
+      let lo = 0;
+      let hi = cum.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (cum[mid] < r) lo = mid + 1;
+        else hi = mid;
+      }
+      const [a, b] = segs[lo];
+      const t = rng();
+      return [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+      ];
+    };
+  };
+
+  /* Leads and the traces that leave them.
+   *
+   * Every trace runs straight out, jogs 45° away from the side's centre
+   * line, then runs straight out again. The jog starts at the same distance
+   * for every pin on a side and grows with the pin's distance from centre,
+   * so the diagonals stay parallel and the traces fan out without crossing.
+   * A jog changes `along` and `out` by the same amount, so a trace never
+   * leaves its side's quarter of the board and never meets another side's
+   * traces at the corners. */
+  const leads: Seg[] = [];
+  const traces: Seg[] = [];
+  const vias: P[] = [];
+  const yMid = (Y_PKG_LOW + Y_PKG_TOP) / 2;
+
+  for (const [ox, oz, ax, az] of SIDES) {
+    const at = (o: number, a: number, y: number): P => [
+      ox * o + ax * a,
+      y,
+      oz * o + az * a,
+    ];
+    const straight = 0.06 + rng() * 0.12; // per side, which keeps the fan clean
+
+    for (let j = 0; j < PINS; j++) {
+      const t = (((j + 0.5) / PINS) * 2 - 1) * PKG * 0.86;
+
+      // gull-wing: out of the wall, down to the board, a short foot
+      const l0 = at(PKG, t, yMid);
+      const l1 = at(PKG + 0.12, t, yMid);
+      const l2 = at(PKG + 0.22, t, Y_BOARD);
+      const l3 = at(FOOT, t, Y_BOARD);
+      leads.push([l0, l1], [l1, l2], [l2, l3]);
+
+      if (rng() < 0.15) continue; // not every pin is routed
+
+      const fromCentre = Math.abs(j + 0.5 - PINS / 2) - 0.5; // 0 … PINS/2 - 1
+      const jog = 0.05 + fromCentre * 0.085;
+      const sgn = t >= 0 ? 1 : -1;
+
+      const o1 = FOOT + straight;
+      const o2 = o1 + jog;
+      const o3 = Math.min(LIMIT, o2 + 0.08 + rng() * 0.55);
+      const p0 = at(FOOT, t, Y_BOARD);
+      const p1 = at(o1, t, Y_BOARD);
+      const p2 = at(o2, t + sgn * jog, Y_BOARD);
+      const p3 = at(o3, t + sgn * jog, Y_BOARD);
+      traces.push([p0, p1], [p1, p2], [p2, p3]);
+      vias.push(p3);
+    }
+  }
+
+  /* The die: logic blocks on an 8×8 grid, except columns 2 and 5, which are
+   * hard-block columns spanning the full height. Cells are sampled by area
+   * so point density is even across the fabric. */
+  const G = 8;
+  const pitch = (DIE * 2) / G;
+  const cells: [number, number, number, number][] = []; // cx, cz, hx, hz
+  for (let col = 0; col < G; col++) {
+    const cx = -DIE + pitch * (col + 0.5);
+    if (col === 2 || col === 5) {
+      cells.push([cx, 0, pitch * 0.16, DIE - pitch * 0.22]);
+      continue;
+    }
+    for (let row = 0; row < G; row++) {
+      cells.push([cx, -DIE + pitch * (row + 0.5), pitch * 0.24, pitch * 0.24]);
+    }
+  }
+  const cellCum: number[] = [];
+  let cellArea = 0;
+  for (const [, , hx, hz] of cells) {
+    cellArea += hx * hz;
+    cellCum.push(cellArea);
+  }
+
+  // routing channels between the blocks, outline included
+  const channels: Seg[] = [];
+  for (let k = 0; k <= G; k++) {
+    const c = -DIE + pitch * k;
+    channels.push([
+      [c, Y_DIE, -DIE],
+      [c, Y_DIE, DIE],
+    ]);
+    channels.push([
+      [-DIE, Y_DIE, c],
+      [DIE, Y_DIE, c],
+    ]);
+  }
+
+  // a decoupling cap in each corner, on the diagonal the traces never reach
+  const caps: [number, number][] = [];
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) caps.push([sx * 1.5, sz * 1.5]);
+  }
+
+  const [
+    nOutline,
+    nHoles,
+    nRim,
+    nWalls,
+    nLid,
+    nFabric,
+    nChannels,
+    nLeads,
+    nTraces,
+    nVias,
+    nCaps,
+  ] = budget(count, [6, 2, 8, 7, 3, 11, 3, 14, 32, 10, 4]);
+  let i = 0;
+
+  // board outline
+  for (let k = 0; k < nOutline; k++, i++) {
+    const [ox, oz, ax, az] = SIDES[k % 4];
+    const a = (rng() * 2 - 1) * BOARD;
+    write(out, i, ox * BOARD + ax * a, Y_BOARD, oz * BOARD + az * a);
+  }
+
+  // a mounting hole in each corner
+  for (let k = 0; k < nHoles; k++, i++) {
+    const cx = (k & 1 ? 1 : -1) * (BOARD - 0.26);
+    const cz = (k & 2 ? 1 : -1) * (BOARD - 0.26);
+    const th = rng() * Math.PI * 2;
+    write(out, i, cx + Math.cos(th) * 0.1, Y_BOARD, cz + Math.sin(th) * 0.1);
+  }
+
+  // package: crisp top rim, side walls, a faint lid
+  for (let k = 0; k < nRim; k++, i++) {
+    const [ox, oz, ax, az] = SIDES[k % 4];
+    const a = (rng() * 2 - 1) * PKG;
+    write(out, i, ox * PKG + ax * a, Y_PKG_TOP, oz * PKG + az * a);
+  }
+  for (let k = 0; k < nWalls; k++, i++) {
+    const [ox, oz, ax, az] = SIDES[k % 4];
+    const a = (rng() * 2 - 1) * PKG;
+    const y = Y_PKG_LOW + rng() * (Y_PKG_TOP - Y_PKG_LOW);
+    write(out, i, ox * PKG + ax * a, y, oz * PKG + az * a);
+  }
+  for (let k = 0; k < nLid; k++, i++) {
+    write(out, i, (rng() * 2 - 1) * PKG, Y_PKG_TOP, (rng() * 2 - 1) * PKG);
+  }
+
+  // fabric
+  for (let k = 0; k < nFabric; k++, i++) {
+    const r = rng() * cellArea;
+    let c = 0;
+    while (cellCum[c] < r) c++;
+    const [cx, cz, hx, hz] = cells[c];
+    write(
+      out,
+      i,
+      cx + (rng() * 2 - 1) * hx,
+      Y_DIE + jitter(rng, 0.006),
+      cz + (rng() * 2 - 1) * hz,
+    );
+  }
+
+  const channel = along(channels);
+  for (let k = 0; k < nChannels; k++, i++) {
+    const [x, y, z] = channel();
+    write(out, i, x, y, z);
+  }
+
+  const lead = along(leads);
+  for (let k = 0; k < nLeads; k++, i++) {
+    const [x, y, z] = lead();
+    write(out, i, x, y + jitter(rng, 0.008), z);
+  }
+
+  const trace = along(traces);
+  for (let k = 0; k < nTraces; k++, i++) {
+    const [x, y, z] = trace();
+    write(out, i, x + jitter(rng, 0.006), y, z + jitter(rng, 0.006));
+  }
+
+  // vias: a ring with a bright centre where each trace ends
+  for (let k = 0; k < nVias; k++, i++) {
+    const [vx, vy, vz] = vias[k % vias.length];
+    const ring = rng() < 0.7;
+    const th = rng() * Math.PI * 2;
+    const r = ring ? 0.048 : 0.015 * Math.sqrt(rng());
+    write(out, i, vx + Math.cos(th) * r, vy, vz + Math.sin(th) * r);
+  }
+
+  // caps: small raised boxes, sampled on their outline and top, long side
+  // across the corner diagonal
+  for (let k = 0; k < nCaps; k++, i++) {
+    const [cx, cz] = caps[k % caps.length];
+    const hx = 0.15; // across the diagonal
+    const hz = 0.075; // along it
+    const top = rng() < 0.5;
+    const u = rng() * 2 - 1;
+    const v = rng() < 0.5 ? -1 : 1;
+    const [x, z] = top
+      ? [u * hx, (rng() * 2 - 1) * hz]
+      : rng() < 0.5
+        ? [u * hx, v * hz]
+        : [v * hx, u * hz];
+    // local x runs across the diagonal, local z along it, away from centre
+    const rx = Math.sign(cx) * Math.SQRT1_2;
+    const rz = Math.sign(cz) * Math.SQRT1_2;
+    write(
+      out,
+      i,
+      cx - x * rz + z * rx,
+      Y_BOARD + (top ? 0.09 : rng() * 0.09),
+      cz + x * rx + z * rz,
     );
   }
 }
@@ -856,6 +1135,7 @@ function tree(out: Float32Array, count: number, rng: Rng) {
 const BUILDERS: Record<ShapeKey, (o: Float32Array, c: number, r: Rng) => void> =
   {
     scatter,
+    chip,
     rocket,
     handset,
     brain,
@@ -876,6 +1156,7 @@ const SEEDS: Record<ShapeKey, number> = {
   network: 3,
   mesh: 4,
   globe: 5,
+  chip: 10,
 };
 
 export function buildShape(key: ShapeKey, count: number): Float32Array {
