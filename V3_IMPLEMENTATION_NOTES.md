@@ -76,6 +76,30 @@ Local `opennextjs-cloudflare preview` (workerd), `4d51d60` against this branch:
 - `npm audit` went from 17 findings (1 critical) to 0.
 - **Bundle 2,509 KiB gzip** (was 2,451), 563 KiB under the free-plan limit.
 
+### Dependency refresh, 2026-12-03
+
+The PR sat unmerged for two months, and by then Next 16.3.6 had 16 published
+advisories, including two critical unauthenticated RCEs (image optimization
+with SVGs, and `use cache` returning typed arrays) that are fixed only in
+16.4.5 and later. Production on 16.2.6 is exposed to the same advisories.
+
+- `next` and `eslint-config-next` 16.4.6, `@opennextjs/cloudflare` 1.20.19
+  (requires Next ≥ 16.4.5 and wrangler ^4.148), `wrangler` 4.170. 16.5.0 was a
+  day old, so it was skipped.
+- `npm audit fix` for the dev-tooling findings, plus an `overrides` entry
+  moving `terser` to ^5.51.4. `@node-minify/terser`, which OpenNext pulls in,
+  pins 5.46.0 exactly, and the only fix npm offered was downgrading OpenNext to
+  0.2.1. `npm audit` went from 26 findings (2 critical) to 0.
+- `npm run verify:ui` is 121/121 on the local workerd preview and on the PR's
+  16.3.6 preview build, with identical check lists.
+- The header matrix, rebuilt and extended to robots, sitemap, the OG image and
+  `icon.svg`, passes 188/188 on both builds.
+- The contact route's 403, 415, 413, 400 and 429 paths and the honeypot 422 are
+  unchanged, and a valid message still reaches the missing-key branch.
+  `/_next/image` refuses remote URLs and serves no SVG, and `X-Forwarded-Host`
+  is not reflected.
+- **Bundle 2,542 KiB gzip**, 530 KiB under the free-plan limit.
+
 ### Still open, outside this repo
 
 - Cloudflare dashboard: minimum TLS 1.2 (1.0 and 1.1 are still accepted), DMARC
