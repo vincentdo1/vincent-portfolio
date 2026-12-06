@@ -15,41 +15,16 @@ export type ShapeKey =
   | "handset"
   | "brain"
   | "dna"
-  | "tree"
-  | "network"
-  | "mesh"
   | "globe";
 
 /**
- * The shapes the field morphs through, in document order.
+ * The shapes the field morphs through. Keep this in document order, or the
+ * field runs backwards while scrolling down. The shapes are decoration and
+ * don't stand for the sections they sit behind.
  *
- * This is decoration, not meaning. The shapes do not stand for the content
- * they sit behind and nothing should be read into which one appears where.
- * Order has to match document order so that scrolling normally never makes
- * the field race backwards through the array.
- *
- * **Registration granularity is a layout question, not a taste one.** The
- * field picks the registered element nearest the middle of the viewport, so
- * two elements that can occupy the same vertical band tie at distance zero
- * and insertion order silently decides the winner. That is exactly what went
- * wrong when both project cards registered: they share a grid row on desktop,
- * so the chess brain sat behind the Airport Routing card and the globe was
- * unreachable at any scroll position.
- *
- * The rule that follows: register per item where items **stack** (the
- * experience roles are a single-column `<ol>`, so they can never tie), and
- * per section where they **can share a row** (Featured Work owns one shape
- * for both cards).
- *
- * Only these shapes are built, once, when the canvas mounts: one
- * `count × 3` Float32Array each (~260 KB at the 22,000-point budget). The GPU
- * only ever holds the two being morphed between, and the point count never
- * changes, so a section added here costs that one array and no extra
- * per-frame work.
- *
- * `tree`, `network` and `mesh` are generated and posed but unused. `tree` is a
- * chess search tree pruning to one bright principal variation; it has been
- * built for a closing stage twice and cut twice, so check before reviving it.
+ * Each shape is one `count × 3` array built once at mount (~260 KB at 22,000
+ * points). The GPU only holds the two being morphed between, so another shape
+ * adds no per-frame work.
  */
 export const SHAPE_ORDER: ShapeKey[] = [
   "scatter", // intro
@@ -470,156 +445,6 @@ function chip(out: Float32Array, count: number, rng: Rng) {
   }
 }
 
-/* ── network ─────────────────────────────────────────────────────────────── */
-/**
- * The chess model's actual shape: an 8×8 board plane feeding conv layers,
- * an LSTM strip, then a policy head.
- */
-function network(out: Float32Array, count: number, rng: Rng) {
-  type Layer = { x: number; nodes: [number, number, number][] };
-  const layers: Layer[] = [];
-
-  const grid = (x: number, n: number, spacing: number): Layer => {
-    const nodes: [number, number, number][] = [];
-    const half = ((n - 1) * spacing) / 2;
-    for (let a = 0; a < n; a++) {
-      for (let b = 0; b < n; b++) {
-        nodes.push([x, a * spacing - half, b * spacing - half]);
-      }
-    }
-    return { x, nodes };
-  };
-
-  const column = (x: number, n: number, spacing: number): Layer => {
-    const nodes: [number, number, number][] = [];
-    const half = ((n - 1) * spacing) / 2;
-    for (let a = 0; a < n; a++) nodes.push([x, a * spacing - half, 0]);
-    return { x, nodes };
-  };
-
-  layers.push(grid(-2.7, 8, 0.3)); // 8×8 input plane
-  layers.push(grid(-1.35, 6, 0.34)); // conv
-  layers.push(grid(0, 4, 0.4)); // conv
-  layers.push(column(1.5, 12, 0.26)); // LSTM strip
-  layers.push(column(2.8, 8, 0.3)); // policy head
-
-  const totalNodes = layers.reduce((a, l) => a + l.nodes.length, 0);
-  const [nNodes, nEdges] = budget(count, [52, 48]);
-  let i = 0;
-
-  // node clusters — every node gets a fair share of the point budget
-  const perNode = Math.max(1, Math.floor(nNodes / totalNodes));
-  let placed = 0;
-  for (const layer of layers) {
-    for (const [x, y, z] of layer.nodes) {
-      for (let k = 0; k < perNode && placed < nNodes; k++, i++, placed++) {
-        write(
-          out,
-          i,
-          x + jitter(rng, 0.05),
-          y + jitter(rng, 0.05),
-          z + jitter(rng, 0.05),
-        );
-      }
-    }
-  }
-  for (; placed < nNodes; i++, placed++) {
-    const layer = layers[Math.floor(rng() * layers.length)];
-    const [x, y, z] = layer.nodes[Math.floor(rng() * layer.nodes.length)];
-    write(
-      out,
-      i,
-      x + jitter(rng, 0.05),
-      y + jitter(rng, 0.05),
-      z + jitter(rng, 0.05),
-    );
-  }
-
-  // connections between adjacent layers
-  for (let k = 0; k < nEdges; k++, i++) {
-    const li = Math.floor(rng() * (layers.length - 1));
-    const A = layers[li].nodes[Math.floor(rng() * layers[li].nodes.length)];
-    const B =
-      layers[li + 1].nodes[Math.floor(rng() * layers[li + 1].nodes.length)];
-    const t = rng();
-    write(
-      out,
-      i,
-      A[0] + (B[0] - A[0]) * t,
-      A[1] + (B[1] - A[1]) * t + jitter(rng, 0.015),
-      A[2] + (B[2] - A[2]) * t + jitter(rng, 0.015),
-    );
-  }
-}
-
-/* ── mesh ────────────────────────────────────────────────────────────────── */
-/** Service mesh: hub ring, chord links, and a central broker. */
-function mesh(out: Float32Array, count: number, rng: Rng) {
-  const HUBS = 22;
-  const R = 2.45;
-  const hubs: [number, number, number][] = [];
-  for (let h = 0; h < HUBS; h++) {
-    const a = (h / HUBS) * Math.PI * 2;
-    const tilt = Math.sin(a * 3) * 0.42;
-    hubs.push([Math.cos(a) * R, tilt, Math.sin(a) * R]);
-  }
-
-  const [nHubs, nChords, nSpokes, nCore] = budget(count, [26, 34, 28, 12]);
-  let i = 0;
-
-  for (let k = 0; k < nHubs; k++, i++) {
-    const [x, y, z] = hubs[k % HUBS];
-    write(
-      out,
-      i,
-      x + jitter(rng, 0.09),
-      y + jitter(rng, 0.09),
-      z + jitter(rng, 0.09),
-    );
-  }
-
-  // hub-to-hub chords, pulled toward the centre so they read as routed links
-  for (let k = 0; k < nChords; k++, i++) {
-    const A = hubs[Math.floor(rng() * HUBS)];
-    const B = hubs[Math.floor(rng() * HUBS)];
-    const t = rng();
-    const sag = Math.sin(t * Math.PI) * 0.42;
-    write(
-      out,
-      i,
-      (A[0] + (B[0] - A[0]) * t) * (1 - sag * 0.3),
-      A[1] + (B[1] - A[1]) * t + sag * 0.28,
-      (A[2] + (B[2] - A[2]) * t) * (1 - sag * 0.3),
-    );
-  }
-
-  // spokes into the broker
-  for (let k = 0; k < nSpokes; k++, i++) {
-    const A = hubs[Math.floor(rng() * HUBS)];
-    const t = Math.pow(rng(), 0.8);
-    write(
-      out,
-      i,
-      A[0] * (1 - t) + jitter(rng, 0.02),
-      A[1] * (1 - t) + jitter(rng, 0.02),
-      A[2] * (1 - t) + jitter(rng, 0.02),
-    );
-  }
-
-  for (let k = 0; k < nCore; k++, i++) {
-    const theta = rng() * Math.PI * 2;
-    const phi = Math.acos(2 * rng() - 1);
-    const r = 0.28 * Math.cbrt(rng());
-    write(
-      out,
-      i,
-      r * Math.sin(phi) * Math.cos(theta),
-      r * Math.cos(phi),
-      r * Math.sin(phi) * Math.sin(theta),
-    );
-  }
-}
-
 /* ── dna ─────────────────────────────────────────────────────────────────── */
 /**
  * Double helix: two sugar-phosphate backbones a half-turn apart, with base
@@ -1029,109 +854,6 @@ function globe(out: Float32Array, count: number, rng: Rng) {
   }
 }
 
-/* ── tree ────────────────────────────────────────────────────────────────── */
-/**
- * A chess search tree: the position at the root, three candidate moves, nine
- * replies — and then everything except one line is pruned and the principal
- * variation carries on alone.
- *
- * That is what selective search actually looks like, and it is the closing
- * stage's sentence made visible: search wide, then commit to one line. The
- * surviving line gets a disproportionate share of the point budget, so under
- * additive blending it reads as the brightest thing on screen.
- */
-function tree(out: Float32Array, count: number, rng: Rng) {
-  type Node = [number, number, number];
-
-  const H = 1.12; // vertical gap per ply
-  const BASE = -2.55;
-
-  const root: Node = [0, BASE, 0];
-
-  const ply1: Node[] = [];
-  for (let i = 0; i < 3; i++) {
-    ply1.push([(i - 1) * 1.62, BASE + H, Math.sin(i * 2.1) * 0.3]);
-  }
-
-  const ply2: Node[] = [];
-  for (const parent of ply1) {
-    for (let c = 0; c < 3; c++) {
-      ply2.push([
-        parent[0] + (c - 1) * 0.6,
-        BASE + 2 * H,
-        parent[2] + (c - 1) * 0.24,
-      ]);
-    }
-  }
-
-  // the one line that survives the cut, climbing away from the pruned width
-  const pv: Node[] = [ply2[4]];
-  for (let k = 1; k <= 3; k++) {
-    const prev = pv[k - 1];
-    pv.push([prev[0] + 0.44, prev[1] + H, prev[2] - 0.2]);
-  }
-
-  const edges: [Node, Node][] = [];
-  for (const n of ply1) edges.push([root, n]);
-  ply1.forEach((parent, p) => {
-    for (let c = 0; c < 3; c++) edges.push([parent, ply2[p * 3 + c]]);
-  });
-
-  const pvEdges: [Node, Node][] = [];
-  for (let k = 1; k < pv.length; k++) pvEdges.push([pv[k - 1], pv[k]]);
-
-  const searched = [root, ...ply1, ...ply2];
-  const [nNodes, nEdges, nPvNodes, nPvEdges] = budget(count, [24, 30, 17, 29]);
-  let i = 0;
-
-  const ball = (n: Node, radius: number) => {
-    const theta = rng() * Math.PI * 2;
-    const phi = Math.acos(2 * rng() - 1);
-    const r = radius * Math.cbrt(rng());
-    return [
-      n[0] + r * Math.sin(phi) * Math.cos(theta),
-      n[1] + r * Math.cos(phi),
-      n[2] + r * Math.sin(phi) * Math.sin(theta),
-    ] as Node;
-  };
-
-  for (let k = 0; k < nNodes; k++, i++) {
-    const [x, y, z] = ball(searched[k % searched.length], 0.115);
-    write(out, i, x, y, z);
-  }
-
-  for (let k = 0; k < nEdges; k++, i++) {
-    const [A, B] = edges[k % edges.length];
-    const t = rng();
-    write(
-      out,
-      i,
-      A[0] + (B[0] - A[0]) * t + jitter(rng, 0.012),
-      A[1] + (B[1] - A[1]) * t,
-      A[2] + (B[2] - A[2]) * t + jitter(rng, 0.012),
-    );
-  }
-
-  // pv[0] already belongs to ply2, so only the new nodes get the dense treatment
-  const pvNodes = pv.slice(1);
-  for (let k = 0; k < nPvNodes; k++, i++) {
-    const [x, y, z] = ball(pvNodes[k % pvNodes.length], 0.15);
-    write(out, i, x, y, z);
-  }
-
-  for (let k = 0; k < nPvEdges; k++, i++) {
-    const [A, B] = pvEdges[k % pvEdges.length];
-    const t = rng();
-    write(
-      out,
-      i,
-      A[0] + (B[0] - A[0]) * t + jitter(rng, 0.01),
-      A[1] + (B[1] - A[1]) * t,
-      A[2] + (B[2] - A[2]) * t + jitter(rng, 0.01),
-    );
-  }
-}
-
 const BUILDERS: Record<ShapeKey, (o: Float32Array, c: number, r: Rng) => void> =
   {
     scatter,
@@ -1140,9 +862,6 @@ const BUILDERS: Record<ShapeKey, (o: Float32Array, c: number, r: Rng) => void> =
     handset,
     brain,
     dna,
-    tree,
-    network,
-    mesh,
     globe,
   };
 
@@ -1152,9 +871,6 @@ const SEEDS: Record<ShapeKey, number> = {
   brain: 6,
   dna: 7,
   handset: 8,
-  tree: 9,
-  network: 3,
-  mesh: 4,
   globe: 5,
   chip: 10,
 };

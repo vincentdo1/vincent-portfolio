@@ -55,19 +55,13 @@ next-env.d.ts
 .turbo
 dist
 
-# Focus app generated files
-apps/focus/dist/
-apps/focus/temp_*/
-
 # local package-manager cache (review tooling artifact)
 .pnpm-store/
 
 # personal source docs — not for deployment
 Vincent_Do_Resume.pdf
-vincent_do_achievement_bank_2.json
-
-# personal source docs — not for deployment
 Vincent_Do_Resume_12_0.pdf
+vincent_do_achievement_bank_2.json
 vincent_do_headshot.png
 
 # Puppeteer browser for scripts/verify-ui.mjs (npx @puppeteer/browsers install chrome@stable)

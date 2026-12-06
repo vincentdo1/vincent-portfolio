@@ -5,15 +5,6 @@ import { Readout } from "@/components/sections/readout";
 import { useFieldSection } from "@/lib/three/use-field-section";
 import { projects, type Project } from "@/lib/content";
 
-/**
- * The flagship projects, in normal flow, above the roles.
- *
- * These used to be stages 04 and 05 of the sticky sequence, which meant their
- * headings, evidence, and links only existed in the DOM at one exact scroll
- * position. A recruiter could not Find them, tab to them, link to them, or
- * compare them. Now both are always present, each with its own `id`, and the
- * links are ordinary anchors that never unmount.
- */
 function ProjectCard({ project }: { project: Project }) {
   return (
     <article
@@ -66,9 +57,7 @@ function ProjectCard({ project }: { project: Project }) {
 }
 
 export function FeaturedWork() {
-  // one registration for the section: the two cards share a grid row on
-  // desktop, so registering each would tie on vertical distance and let
-  // insertion order pick the shape
+  // one shape for the section: the cards share a row on desktop (see field.ts)
   const ref = useFieldSection<HTMLElement>("brain");
 
   return (

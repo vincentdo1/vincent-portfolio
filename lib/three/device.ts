@@ -3,16 +3,9 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Device class + motion policy.
- *
- * This used to read once and cache forever behind a no-op subscription, so it
- * was only correct at cold load: turning on Reduce Motion mid-visit, rotating
- * a phone, resizing a window, or zooming to a reflow width all left the page
- * acting on a stale profile. It now subscribes to the media queries that can
- * actually change and re-reads when they fire.
- *
- * `gl` is deliberately *not* re-probed on change — creating a WebGL context is
- * expensive and hardware support does not change during a visit.
+ * Device class and motion policy. Re-read when reduced motion, viewport width,
+ * or the connection's Save-Data setting changes mid-visit. `gl` is probed
+ * once: creating a WebGL context is expensive and support doesn't change.
  */
 export type DeviceProfile = {
   ready: boolean;
@@ -36,14 +29,9 @@ const SERVER_PROFILE: DeviceProfile = {
 };
 
 /**
- * Probe before any <Canvas> mounts.
- *
- * Note what this does and does not buy. `failIfMajorPerformanceCaveat` is a
- * best-effort browser hint, not a guarantee of hardware acceleration and not
- * a deterministic rejection of software rasterizers — SwiftShader passes it.
- * It filters some blocklisted configurations and nothing more. The actual
- * safety net for a slow device is PerfGovernor in morph-scene.tsx, which
- * measures real frame times and degrades the point budget.
+ * Probe before any <Canvas> mounts. `failIfMajorPerformanceCaveat` is only a
+ * hint (SwiftShader passes it); the real safety net for slow devices is
+ * PerfGovernor in morph-scene.tsx, which measures frame times.
  */
 function probeWebgl(): boolean {
   try {
@@ -120,13 +108,4 @@ function subscribe(onChange: () => void) {
 
 export function useDeviceProfile(): DeviceProfile {
   return useSyncExternalStore(subscribe, readProfile, () => SERVER_PROFILE);
-}
-
-/** False in server HTML and during hydration, true once the script runs. */
-export function useHydrated(): boolean {
-  return useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
 }

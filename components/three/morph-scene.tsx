@@ -81,14 +81,9 @@ function CameraRig() {
 }
 
 /**
- * Wakes the demand-driven loop.
- *
- * `frameloop="demand"` means nothing renders unless something asks. Scrolling
- * is the only input that can change what the field should look like, so it is
- * the only thing that needs to wake it; MorphField then keeps the loop alive
- * frame by frame until the morph and the pull-back have both settled, and the
- * canvas goes quiet again. Below the intro the field is a static texture, and
- * a static texture should not cost a redraw every 16ms.
+ * Wakes the `frameloop="demand"` canvas on scroll and resize, the only inputs
+ * that change what the field should show. MorphField keeps it running until
+ * the morph settles.
  */
 function FrameWaker() {
   const invalidate = useThree((s) => s.invalidate);
@@ -97,11 +92,7 @@ function FrameWaker() {
     const wake = () => invalidate();
     window.addEventListener("scroll", wake, { passive: true });
     window.addEventListener("resize", wake);
-    // Also wake when measurement commits a new target. Scroll and measurement
-    // are separate callbacks, so without this a demand frame can consume the
-    // old target just before the new one is written, and nothing then asks
-    // for the frame that would show it — correctness would depend on
-    // listener ordering.
+    // also wake when a new target is measured (see onTargetChange in field.ts)
     setFieldWaker(wake);
     return () => {
       window.removeEventListener("scroll", wake);
@@ -114,10 +105,8 @@ function FrameWaker() {
 }
 
 /**
- * WebGL is a nice-to-have here, never a dependency: if context creation
- * fails (no WebGL, blocklisted GPU, software rasterizer refused by
- * failIfMajorPerformanceCaveat) the page simply renders without particles —
- * the copy, readouts, and grid are plain DOM and unaffected.
+ * If WebGL context creation fails, the page renders without the field. All
+ * content is plain DOM, so nothing else changes.
  */
 class CanvasBoundary extends Component<
   { children: ReactNode },
@@ -135,18 +124,9 @@ class CanvasBoundary extends Component<
 }
 
 /**
- * The point field, fixed behind the entire document.
- *
- * Purely decorative. Every section owns its own copy in normal-flow DOM and
- * registers a shape for the field to morph to (`lib/three/field.ts`); nothing
- * on the page depends on this rendering, or on WebGL existing at all.
- *
- * Exactly one WebGL context, and zero downloaded assets — the geometry is
- * math (`lib/three/shapes.ts`).
- *
- * Not rendered at all for `prefers-reduced-motion`, Save-Data, or a machine
- * without usable WebGL. Those decisions are made in `field-backdrop.tsx`,
- * before this chunk is imported.
+ * The point field, fixed behind the whole page. Decorative only: one WebGL
+ * context, no downloaded assets. Sections register shapes through
+ * `lib/three/field.ts`, and `field-backdrop.tsx` decides whether this renders.
  */
 export function MorphScene({ className }: { className?: string }) {
   const device = useDeviceProfile();
@@ -163,14 +143,12 @@ export function MorphScene({ className }: { className?: string }) {
   const dpr: [number, number] = weak ? [1, 1.25] : [1, 1.75];
 
   // Wide screens put the field beside the copy. Narrow ones stack them, so
-  // the field lifts and shrinks into the space above the text instead of
-  // sitting behind it — legibility first, and the art reads better uncrowded.
+  // the field lifts and shrinks into the space above the text.
   const offsetX = device.narrow ? 0 : 1.7;
   const offsetY = device.narrow ? 1.35 : 0;
   const fieldScale = device.narrow ? 0.72 : 1;
 
-  // The canvas is fixed and always on screen now, so an IntersectionObserver
-  // has nothing left to tell us. Tab visibility is the gate that still matters.
+  // stop rendering in a background tab
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
@@ -193,10 +171,7 @@ export function MorphScene({ className }: { className?: string }) {
     [],
   );
 
-  // Eligibility (no WebGL / reduced motion / Save-Data) is decided by
-  // FieldBackdrop, outside this module's dynamic import, so an ineligible
-  // visitor never downloads the Three.js chunk at all. This guard is only the
-  // belt to that braces.
+  // FieldBackdrop already checked this before importing the chunk
   if (!device.ready || !device.gl || device.reduced) return null;
 
   return (
@@ -206,9 +181,7 @@ export function MorphScene({ className }: { className?: string }) {
           dpr={dpr}
           gl={glConfig}
           camera={{ position: [0, 0, 7.4], fov: 45, near: 0.1, far: 60 }}
-          // demand, not always: below the intro the field is a static texture
-          // and should cost nothing. FrameWaker wakes it on scroll, MorphField
-          // keeps it alive until the morph settles.
+          // renders only while something moves (see FrameWaker)
           frameloop={visible ? "demand" : "never"}
         >
           <PerfGovernor onDegrade={degrade} />

@@ -3,26 +3,14 @@ import { ContactTrigger } from "@/components/contact/contact-trigger";
 import { site } from "@/lib/content";
 
 /**
- * Persistent conversion bar.
- *
- * Two layout problems drove the current rules:
- *
- * - At 320px the row overflowed and clipped the Email action off-screen. The
- *   brand now truncates to initials below `xs` (360px) and Résumé goes
- *   icon-only, which is what buys the room.
- * - GitHub and LinkedIn used to show their labels from `sm` (640px) up, which
- *   is still narrow enough to overflow once Work and About are in the row.
- *   Labels now wait for `md`.
- *
- * Every control carries an explicit aria-label, because a label hidden with
- * `display: none` is hidden from screen readers too — the icon-only states
- * would otherwise have no accessible name at all.
+ * The fixed header. Below `xs` (360px) the name shrinks to initials and Résumé
+ * goes icon-only so the row fits at 320px. Every control has an aria-label,
+ * because a label hidden with `display: none` is hidden from screen readers
+ * too.
  */
 
 const SECTION_LINKS = [
-  // Work stays visible at every width. Mobile used to lose all section
-  // navigation below md, which left a phone visitor scrolling past two
-  // stacked project cards with no way back to the top-level structure.
+  // Work stays visible at every width, so phones keep one section link
   { label: "Work", href: "#work", alwaysVisible: true },
   { label: "Experience", href: "#experience", alwaysVisible: false },
   { label: "About", href: "#profile", alwaysVisible: false },
@@ -89,9 +77,8 @@ export function TopBar() {
                 className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors"
                 aria-hidden="true"
               />
-              {/* lg, not md: at md the three section links are already in the
-                  row, and adding three more labels overflows an 844px-wide
-                  landscape phone and clips the Message action off the edge */}
+              {/* lg, not md: at md these labels overflow an 844px landscape
+                  phone and push Message off the edge */}
               <span
                 className="hidden lg:inline font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground group-hover:text-primary transition-colors"
                 aria-hidden="true"

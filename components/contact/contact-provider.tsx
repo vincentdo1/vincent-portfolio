@@ -70,17 +70,9 @@ export function ContactProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  /**
-   * Load the dialog chunk during idle time, before anyone clicks.
-   *
-   * `open()` used to return true — and so the trigger called
-   * preventDefault() on its own `mailto:` — before this chunk existed. On a
-   * slow or failed first request the click did nothing at all: no dialog, and
-   * the native fallback already suppressed. Now the chunk is fetched up front
-   * and `open()` refuses until it has actually resolved, so the very first
-   * click either opens the dialog or follows the mailto during that same user
-   * activation. It is a small form; prefetching it costs almost nothing.
-   */
+  // Prefetch the dialog during idle time. Until it has mounted, open() returns
+  // false, so an early click follows the trigger's mailto: link instead of
+  // doing nothing.
   useEffect(() => {
     let cancelled = false;
     const load = () =>
@@ -106,11 +98,8 @@ export function ContactProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ContactContextValue>(
     () => ({
-      // "Operational", not "imported". A resolved import only proves the
-      // module arrived; it does not prove the component mounted or that
-      // showModal() exists. Reporting readiness from inside the mounted
-      // dialog closes the window where a click was prevented but nothing
-      // opened.
+      // `mounted` comes from inside the dialog: a resolved import alone
+      // doesn't prove the dialog can open
       open: () => {
         if (broken || !mounted) return false;
         setOpen(true);

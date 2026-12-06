@@ -4,15 +4,8 @@ import { FieldRegion } from "@/components/three/field-region";
 import { contact, site } from "@/lib/content";
 
 /**
- * The closing action, as its own landmark.
- *
- * This was a bare `<div id="contact">` holding an `<h2>` inside the profile
- * region, so landmark navigation exposed no separately named Contact area —
- * a screen-reader user jumping by region had no way to land on it. It is a
- * peer `<section>` with an accessible name now.
- *
- * Also carries the field's last shape target. Without a registration here the
- * previous section's shape persisted through everything below it.
+ * The closing section, a named landmark of its own. It also registers the
+ * field's last shape, so the previous one doesn't carry on to the end.
  */
 export function ContactSection() {
   return (
@@ -33,8 +26,7 @@ export function ContactSection() {
           </h2>
           <p className="mt-3 text-muted-foreground max-w-md">
             {contact.availability} Based in {site.location}.
-            {/* TODO: restore ", open to relocation" together with the intro's
-                Relocation readout when Vincent wants to signal a move. */}
+            {/* ", open to relocation" is parked, see NOTES.md */}
           </p>
         </div>
 

@@ -1,17 +1,14 @@
 #!/usr/bin/env node
 /**
- * Browser acceptance coverage for the V3 stage-1 UI/UX review.
- *
- * Static checks cannot catch the failures this review was about — they were
- * layout, clipping, focus, and fallback problems. This drives a real browser
- * through the acceptance matrix instead.
+ * Browser checks for the page: layout, clipping, focus, and fallbacks, which
+ * static checks can't catch.
  *
  *   npm run dev                 # or `npm start` against a prod build
  *   npm run verify:ui
  *
- * Chrome resolution, in order: $CHROME_PATH, then a local Chrome for Testing
- * install, then the system Chrome. Install one with:
- *   npx @puppeteer/browsers install chrome@stable
+ * Chrome resolution, in order: $CHROME_PATH, then Chrome or Chrome for Testing
+ * in /Applications, then /usr/bin. A Chrome installed into ./chrome with
+ * `npx @puppeteer/browsers install chrome@stable` needs $CHROME_PATH.
  *
  * Target URL defaults to http://localhost:3002 and honours $URL.
  */
@@ -505,16 +502,9 @@ console.log("\nCONTRAST");
 }
 
 // ── Field registration contract ──────────────────────────────────────────
-// The audit found the field sticking on one shape: two project cards shared a
-// grid row, tied on vertical distance, and insertion order silently won —
-// leaving the globe unreachable and the previous shape persisting past the
-// last registered section. The fix was to register whole sections instead.
-//
-// Verifying the *rendered* shape is not possible here: the canvas runs
-// without `preserveDrawingBuffer` (deliberately, for performance), so
-// toDataURL returns a blank buffer. What is checkable is the contract the fix
-// depends on — every major section exists as a distinct registration target,
-// including the ones after Experience that used to have none.
+// The rendered shape can't be checked: without preserveDrawingBuffer,
+// toDataURL returns a blank buffer. These check the registration targets the
+// field depends on instead (see lib/three/field.ts).
 console.log("\nFIELD REGISTRATION CONTRACT");
 {
   const p = await fresh();

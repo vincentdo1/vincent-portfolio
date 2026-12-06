@@ -3,26 +3,14 @@
 import { SHAPE_ORDER, shapeIndex, type ShapeKey } from "@/lib/three/shapes";
 
 /**
- * The bridge between the page's sections and the one point field behind them.
+ * Connects the page's sections to the point field behind them. The field
+ * morphs to whichever registered element is nearest the middle of the
+ * viewport.
  *
- * Two rules, both learned the hard way:
- *
- * **Never register two things that can share a vertical band.** The target is
- * whichever registered element is nearest the middle of the viewport, so
- * anything that can occupy the same band ties at distance zero and insertion
- * order silently decides the winner. Both project cards registered once; they
- * share a grid row on desktop, so the chess brain sat behind the Airport
- * Routing card and the globe was unreachable at any scroll position.
- *
- * This is about layout, not granularity. Per-item registration is fine where
- * items stack (the experience roles are a single-column list, so each owns a
- * shape); it is section-level only where they can sit side by side.
- *
- * **The shapes are an abstract progression, not labels.** They do not stand
- * for the content they sit behind, and nothing should be read into which
- * shape appears where. Treating them as semantic is what made a mismatch look
- * like a bug rather than decoration. Every section's meaning lives in its own
- * normal-flow DOM; this layer only has to look alive.
+ * Never register two elements that can share a vertical band: they tie at
+ * distance zero and insertion order picks the shape. So Featured Work
+ * registers once for both cards (they share a row on desktop), while each
+ * experience role registers on its own (they always stack).
  */
 
 const SEGMENTS = Math.max(1, SHAPE_ORDER.length - 1);
@@ -46,13 +34,9 @@ let frame = 0;
 let listening = false;
 
 /**
- * Called when `target` actually changes.
- *
- * The canvas runs `frameloop="demand"`, so a new target that nobody asks to
- * render is a target that never appears. The scroll listener that wakes the
- * canvas and the measurement that sets the target are separate callbacks, and
- * a demand frame can consume the old value before measurement writes the new
- * one. Waking explicitly here removes the ordering dependency.
+ * Called when `target` changes. The canvas only renders on demand, and a frame
+ * woken by scroll can run before this measurement writes the new target, so
+ * the change wakes the canvas itself.
  */
 let onTargetChange: (() => void) | null = null;
 

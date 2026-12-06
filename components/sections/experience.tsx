@@ -7,29 +7,12 @@ import { experiences, type Experience } from "@/lib/content";
 import type { ShapeKey } from "@/lib/three/shapes";
 
 /**
- * Shape per role, positional.
- *
- * Colocated with the presentation rather than sitting in `lib/content.ts`:
- * these are decoration and say nothing about the job. Registering per role is
- * safe here specifically because the list is a single-column `<ol>` — the
- * cards stack at every width, so two of them can never occupy the same
- * vertical band and tie at distance zero the way the side-by-side project
- * cards did. If this list ever becomes multi-column, move the registration up
- * to the section like Featured Work.
- *
- * Must follow `experiences` order and match `SHAPE_ORDER` in
- * `lib/three/shapes.ts`, or scrolling down makes the field run backwards.
+ * Field shape per role, in `experiences` order; must match `SHAPE_ORDER` in
+ * `lib/three/shapes.ts`. Per-role registration only works because the roles
+ * stack; if this list goes multi-column, register the section instead.
  */
 const ROLE_SHAPES: ShapeKey[] = ["chip", "rocket", "handset", "dna"];
 
-/**
- * Roles, reverse-chronological, in normal flow.
- *
- * These were stages 01–03 of the sticky sequence *and* a separate one-line
- * summary in the dossier below it, so every job was described twice in
- * different words. Each role now appears exactly once, with the fuller copy,
- * its dates, and its readout together in one card a recruiter can scan.
- */
 function Role({ role, shape }: { role: Experience; shape: ShapeKey }) {
   const ref = useFieldSection<HTMLElement>(shape);
   const id = role.company.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -64,8 +47,7 @@ function Role({ role, shape }: { role: Experience; shape: ShapeKey }) {
         )}
       </p>
 
-      {/* max-w-prose: the cards are full width on desktop and an unbroken
-          ~140-character measure is hard to track back to the next line */}
+      {/* max-w-prose: full-width lines on desktop are too long to read */}
       <p className="text-[15px] text-foreground/90 leading-relaxed mt-4 max-w-prose">
         {role.body}
       </p>
@@ -76,9 +58,7 @@ function Role({ role, shape }: { role: Experience; shape: ShapeKey }) {
         </p>
       )}
 
-      {/* Quiet inline treatment, matching the profile links rather than the
-          project buttons: this is a citation, not a call to action, and it
-          must not compete with the Live demo / Source pair above it. */}
+      {/* a quiet inline link: it's a citation, not a call to action */}
       {role.link && (
         <p className="mt-2">
           <a

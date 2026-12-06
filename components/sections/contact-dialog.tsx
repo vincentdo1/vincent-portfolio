@@ -20,9 +20,7 @@ export function ContactDialog({
   onMounted,
 }: ContactDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  // ref_id, not "company": browsers autofill organization fields, and a
-  // recruiter whose browser filled it in used to be shown "Message sent" for
-  // a message the server had silently dropped. See TRAP_FIELD in the route.
+  // ref_id is the honeypot; see TRAP_FIELD in the API route
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -134,9 +132,7 @@ export function ContactDialog({
       onClose={handleClose}
       aria-labelledby="contact-dialog-title"
       aria-busy={sending}
-      // max-h + overflow-y: on a landscape phone (390px tall) the form is
-      // taller than the viewport, and without these the Send button and the
-      // direct-email fallback were simply unreachable.
+      // max-h + overflow-y keep Send reachable on a 390px-tall landscape phone
       className="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto border border-border bg-card text-foreground p-5 sm:p-6 lg:p-8 backdrop:bg-transparent"
     >
       <button
@@ -164,9 +160,7 @@ export function ContactDialog({
           <div className="font-display text-5xl text-primary mb-2" aria-hidden>
             ✓
           </div>
-          {/* Focused on mount: the form it replaced held focus, so without
-              this a screen-reader or keyboard user is left on a node that no
-              longer exists and the confirmation is easy to miss. */}
+          {/* focused on mount, since the form that held focus is gone */}
           <h4
             ref={sentHeadingRef}
             tabIndex={-1}

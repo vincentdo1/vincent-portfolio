@@ -10,7 +10,7 @@ import { ScrollReveal } from "@/components/scroll-reveal";
 import { ContactProvider } from "@/components/contact/contact-provider";
 import { experiences, projects, site } from "@/lib/content";
 
-// read from the role list so a job change cannot leave this behind again
+// read from the role list so it follows job changes
 const currentEmployer = experiences.find((e) => e.current)?.company;
 
 const personJsonLd = {
@@ -47,19 +47,14 @@ export default function Home() {
         Skip to content
       </a>
 
-      {/* One canvas for the whole document, fixed at z-0 behind every section.
-          Purely decorative: every section owns its copy in normal-flow DOM and
-          only registers a shape for the field to morph to. FieldBackdrop
-          decides eligibility before the Three.js chunk is ever requested. */}
+      {/* the decorative point field, one fixed canvas behind every section */}
       <FieldBackdrop className="fixed inset-0 z-0 pointer-events-none" />
 
       <ContactProvider>
         <TopBar />
         <ScrollReveal />
 
-        {/* tabIndex={-1} so the skip link actually moves focus here; without
-            it the browser scrolls but focus stays on the link, and the next
-            Tab returns to the header. */}
+        {/* tabIndex={-1} so the skip link moves focus here, not just scroll */}
         <main id="main-content" tabIndex={-1} className="relative z-10">
           <Intro />
           <FeaturedWork />
@@ -69,11 +64,8 @@ export default function Home() {
         </main>
 
         <footer className="relative z-10 border-t border-border/60 py-8 px-safe">
-          {/* DOM order matches visual order at every breakpoint. Neither
-              `order-first` nor `flex-col-reverse`: both make a sighted
-              keyboard user tab through the footer in the opposite order to
-              the one they can see. The nav comes first in the DOM because it
-              comes first visually on mobile. */}
+          {/* DOM order matches visual order, so Tab follows what you see; no
+              `order-first` or `flex-col-reverse` here */}
           <div className="mx-auto max-w-7xl flex flex-col sm:flex-row-reverse items-center justify-between gap-4">
             <nav
               aria-label="Footer"

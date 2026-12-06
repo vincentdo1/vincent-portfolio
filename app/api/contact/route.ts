@@ -12,13 +12,8 @@ const MAX_NAME = 200;
 const MAX_EMAIL = 320;
 const MAX_MESSAGE = 5000;
 /**
- * The trap field is deliberately NOT called "company".
- *
- * It was, and that is a real false-success bug: browsers and password
- * managers autofill organization fields, and `company` is one of the names
- * they recognise. A recruiter whose browser filled it in would see "Message
- * sent" while the message was silently dropped. `ref_id` is meaningless to
- * autofill heuristics, so only a script that fills every input will trip it.
+ * Honeypot field. Not called "company": browsers autofill organization fields,
+ * which would trip the trap for real people. Autofill ignores `ref_id`.
  */
 const TRAP_FIELD = "ref_id";
 
@@ -129,17 +124,10 @@ async function domainHasMx(domain: string): Promise<boolean> {
 }
 
 /**
- * Per-IP request budget, held in the isolate.
- *
- * Be clear about what this is and is not. Workers isolates are per-colo and
- * short-lived, so this bounds a naive flood hitting one isolate and nothing
- * more — a distributed script routed through several colos will get a fresh
- * budget in each. It exists so the provider quota is not trivially drained by
- * a single looping client, which would make legitimate recruiter mail fail.
- *
- * The real control is a Cloudflare rate-limiting rule (or Turnstile) in front
- * of /api/contact. That is dashboard configuration, not code, and it is still
- * outstanding — see V3_IMPLEMENTATION_NOTES.md.
+ * Per-IP request budget, held in the isolate. Workers isolates are per-colo
+ * and short-lived, so this only stops a single looping client from draining
+ * the email quota. The main control is the Cloudflare rate-limiting rule on
+ * /api/contact, which is dashboard configuration.
  */
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_PER_WINDOW = 5;
@@ -229,17 +217,8 @@ export async function POST(req: Request) {
   const { name, email, message } = record;
   const trap = record[TRAP_FIELD];
 
-  // The trap answers with a recoverable error, never with a fake success.
-  //
-  // This used to return { ok: true } without sending, which meant one
-  // client-controlled field could make the UI announce "Message sent" for a
-  // message nobody would ever receive — invisible to the sender and to
-  // Vincent. Renaming the field away from "company" narrowed who could trip
-  // it accidentally, but a single decisive signal silently discarding mail is
-  // the wrong shape regardless of how unlikely the false positive is.
-  //
-  // A bot learns only that the request failed. A human who somehow trips it
-  // gets told, and gets the direct address, so the conversion is recoverable.
+  // A visible error, never a fake success: a person who trips the trap still
+  // gets the direct address.
   if (typeof trap === "string" && trap.trim()) {
     return json(
       {
@@ -250,10 +229,7 @@ export async function POST(req: Request) {
     );
   }
 
-  // A name matching urlInTextRegex (an explicit http:// or www.) used to be
-  // silently discarded the same way. "Jane, www.acme.com" is a plausible
-  // thing for a real recruiter to paste, and they were told the message sent.
-  // It is a visible validation error now, so the sender can fix it and retry.
+  // A link in the name is a visible error the sender can fix, not a silent drop.
   if (typeof name === "string" && urlInTextRegex.test(name)) {
     return json(
       {

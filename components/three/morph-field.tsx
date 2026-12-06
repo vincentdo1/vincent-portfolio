@@ -94,13 +94,9 @@ const FRAG = /* glsl */ `
 `;
 
 /**
- * Dwell curve.
- *
- * A linear scroll→morph mapping means each shape exists for exactly one
- * instant, so the field reads as permanent mush. This holds the source shape
- * for the first quarter of a segment and the target for the last quarter,
- * leaving the middle half for the transition — every shape gets a real plateau
- * you can stop and look at.
+ * Dwell curve: hold the source shape for the first quarter of a segment and
+ * the target for the last, morphing in the middle half. A linear mapping
+ * would show each shape for only an instant.
  */
 function dwell(u: number) {
   const t = Math.min(1, Math.max(0, (u - 0.25) / 0.5));
@@ -108,12 +104,8 @@ function dwell(u: number) {
 }
 
 /**
- * Presentation pose per shape.
- *
- * A single global rotation shows some shapes well and others edge-on — the hub
- * ring in particular collapses to a smear when viewed from the equator. Each
- * shape declares the angle it reads best from, and poses are interpolated with
- * the same dwell curve as the morph itself.
+ * The angle each shape reads best from, since one global rotation leaves some
+ * shapes edge-on. Poses interpolate with the same dwell curve as the morph.
  */
 const POSES: Record<ShapeKey, { rx: number; ry: number; s: number }> = {
   scatter: { rx: 0.1, ry: 0, s: 1 },
@@ -125,24 +117,14 @@ const POSES: Record<ShapeKey, { rx: number; ry: number; s: number }> = {
   // helix and handset both read as flat silhouettes, so keep them near front-on
   dna: { rx: 0.04, ry: 0.28, s: 0.92 },
   handset: { rx: 0.05, ry: -0.22, s: 0.98 },
-  // the tree is tall and only reads as a tree face-on; scaled down so the
-  // pruned width and the surviving line both stay in frame
-  tree: { rx: 0.05, ry: 0.2, s: 0.84 },
-  network: { rx: 0.14, ry: -0.42, s: 0.8 },
-  mesh: { rx: 0.62, ry: 0.3, s: 0.95 },
   globe: { rx: 0.18, ry: 0, s: 1 },
 };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
- * Read a colour from the stylesheet so the shader and the UI cannot drift.
- *
- * The greens used to be hard-coded hex literals in this file, which meant the
- * field's colour and the theme's `--primary` were two independent sources of
- * truth. They are `--color-field` / `--color-field-hot` in globals.css now.
- * The fallback is the previous literal, so a missing token degrades to
- * exactly today's appearance rather than to black.
+ * Read a colour token from globals.css so the shader and the UI share one
+ * source. The fallback matches the token's current value.
  */
 function tokenColor(name: string, fallback: string): THREE.Color {
   const raw = getComputedStyle(document.documentElement)
@@ -212,11 +194,9 @@ export function MorphField({
     [],
   );
 
-  // r3f only auto-disposes objects it constructs from JSX. These are built
-  // here and handed to <points> as props, so releasing them is our job — and
-  // it is not hypothetical: PerfGovernor's one-way degrade changes `count`,
-  // which remounts this component via `key`, orphaning the previous buffers
-  // (~1.6 MB at the high budget) and the compiled shader program.
+  // r3f only disposes objects it builds from JSX, so these are released here.
+  // PerfGovernor's degrade remounts this component with a new `count`, which
+  // would otherwise leak the old buffers (~1.6 MB) and shader program.
   useEffect(
     () => () => {
       geometry.dispose();
@@ -225,9 +205,8 @@ export function MorphField({
     [geometry, material],
   );
 
-  // All mutation happens through the <points> ref inside the frame callback —
-  // render-scope objects stay untouched after render, which is both what the
-  // react compiler rules require and the cheapest path (no allocations here).
+  // Mutate only through the <points> ref inside useFrame: the React Compiler
+  // rules forbid touching render-scope objects after render.
   useFrame((state, delta) => {
     const pts = points.current;
     if (!pts) return;
@@ -242,10 +221,8 @@ export function MorphField({
     const step = Math.min(1, delta * 2.4);
     field.progress += (field.target - field.progress) * step;
 
-    // Backdrop mode. Below the intro the field sits behind dense text, so it
-    // fades, shrinks, and stops drifting: present enough that the page never
-    // looks like it handed off to a different site, quiet enough that nothing
-    // has to compete with it to be read.
+    // Below the intro the field sits behind text, so it fades, shrinks, and
+    // stops drifting.
     const want = 1 - field.heroPresence;
     field.recede += (want - field.recede) * Math.min(1, delta * 3.2);
     const r = field.recede;
@@ -254,9 +231,8 @@ export function MorphField({
     u.uSize.value = 3.4 * (1 - r * 0.42);
     u.uDrift.value = 0.022 * (1 - r);
 
-    // Keep the demand loop alive only while something is still moving. Once
-    // the morph and the pull-back have settled the canvas stops redrawing
-    // entirely until the next scroll wakes it.
+    // Keep the demand loop running only until the morph and pull-back settle;
+    // after that the canvas idles until the next scroll wakes it.
     if (!fieldSettled()) invalidate();
 
     // freeze the animated terms once the field is essentially a texture:

@@ -1,58 +1,41 @@
 # vincent-portfolio
 
-Personal site for Vincent Do — [vmd306.com](https://vmd306.com).
+Source for [vmd306.com](https://vmd306.com), Vincent Do's portfolio.
 
-Built with Next.js 16 (App Router), Tailwind CSS, shadcn/ui, and Framer Motion.
-Contact form is wired to Resend.
+Built with Next.js 16 (App Router), React 19, and Tailwind CSS v4. The point
+field behind the page is three.js through React Three Fiber, and every shape in
+it is generated in code. The contact form sends mail through Resend. The site
+runs on Cloudflare Workers through OpenNext.
 
-## Local dev
+## Run it
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in RESEND_API_KEY
+cp .env.example .env.local   # add RESEND_API_KEY to send contact mail
 npm run dev                  # http://localhost:3002
 ```
 
-## Stack
+[`NOTES.md`](NOTES.md) covers checks, deploys, and the rules for editing the
+content.
 
-- **Framework**: Next.js 16 (App Router)
-- **Styling**: Tailwind CSS v4 + shadcn/ui
-- **Motion**: Framer Motion
-- **Email**: Resend (via `/api/contact`)
-- **Spam defense**: honeypot field, min-time check, disposable-email
-  blacklist, MX-record DNS lookup
-
-## Project structure
+## Layout
 
 ```
 app/
-  page.tsx                       single immersive page (all sections)
-  layout.tsx                     metadata, fonts, dark theme
-  globals.css                    Tailwind + custom utility classes
-  icon.svg                       favicon
-  opengraph-image.tsx            dynamic OG image for social previews
-  api/contact/route.ts           Resend-backed contact form endpoint
+  page.tsx                the page and its footer
+  layout.tsx              metadata and fonts
+  api/contact/route.ts    contact form endpoint (validation, rate limit, Resend)
+  opengraph-image.tsx     social preview image
 components/
-  nav.tsx                        top HUD-style nav
-  sections/
-    experience-section.tsx       role-select panel
-    projects-section.tsx         project-select panel
-    contact-dialog.tsx           popup contact form
-  valorant/                      shared HUD primitives (brackets,
-                                 side rail, section header, etc.)
+  sections/               intro, featured work, experience, contact, readout
+  profile/                the "How I work" section
+  contact/                contact dialog provider and triggers
+  three/                  the point field: canvas, shader, eligibility gate
+  top-bar.tsx             fixed header
+  scroll-reveal.tsx       fade-in on scroll
+lib/
+  content.ts              all copy on the page
+  three/                  shape generators, section-to-shape wiring, device checks
+scripts/verify-ui.mjs     browser checks with Puppeteer
+public/                   résumé, favicon, headers for static files
 ```
-
-## Customizing content
-
-Most copy lives directly in the files that render it:
-
-- **Hero / About / Interests / Stats** → `app/page.tsx`
-- **Work history** → `components/sections/experience-section.tsx`
-- **Projects** → `components/sections/projects-section.tsx`
-- **Site metadata** → `app/layout.tsx`
-- **Resume PDF** → `public/resume.pdf`
-
-## Deploy
-
-Cloudflare Pages or Vercel. Either way, add the same env vars from
-`.env.local` to the hosting dashboard.

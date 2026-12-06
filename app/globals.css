@@ -36,11 +36,10 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --m: --spacing(4);
-  --g: --spacing(4);
   --safe-area-left: max(var(--m), env(safe-area-inset-left));
   --safe-area-right: max(var(--m), env(safe-area-inset-right));
-  /* 320px phones: below this the header drops to initials + icon-only Résumé,
-     which is what stops the Email action being clipped off the right edge */
+  /* below this the header drops to initials and an icon-only Résumé, so the
+     Message action fits on a 320px phone */
   --breakpoint-xs: 360px;
   /* the point field's phosphor greens, shared with the shader uniforms in
      components/three/morph-field.tsx so the 3D and the UI cannot drift apart */
@@ -118,12 +117,6 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* The scan-line overlay was removed here. The interface was stacking nine
-     decorative motifs (particle field, scan lines, blueprint grid, corner
-     brackets, notched buttons, monospace labels, wide tracking, decorative
-     underscores, SYS numbering). The surviving signature is the particle
-     field, monospace instrumentation, notched buttons, and green accents. */
-
   /* Focus treatment: visible, ≥3:1, and inset on clip-path shapes so the
      ring is never clipped away. */
   :focus-visible {
@@ -131,7 +124,6 @@
     outline-offset: 3px;
   }
 
-  .tactical-shape:focus-visible,
   .tactical-chip:focus-visible {
     outline-offset: -4px;
   }
@@ -160,11 +152,6 @@
   letter-spacing: var(--font-body-tracking);
 }
 
-@utility content-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 900px;
-}
-
 /* Skip-to-content link: first focusable element on the page */
 .skip-link {
   position: fixed;
@@ -186,71 +173,17 @@
   transform: none;
 }
 
-/* ── Angular signature utilities ───────────────────────────────────────── */
-
-/* Parallelogram / skewed-cut button: top-right + bottom-left clipped */
-@utility tactical-shape {
-  clip-path: polygon(
-    0 0,
-    calc(100% - 14px) 0,
-    100% 14px,
-    100% 100%,
-    14px 100%,
-    0 calc(100% - 14px)
-  );
-}
-
-/* Smaller chip with a single notch (top-right) */
+/* Notched button: a single cut at the top-right corner */
 @utility tactical-chip {
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
 }
 
-/* Hex/triangle accent dot */
-@utility tactical-dot {
-  width: 6px;
-  height: 6px;
-  background: var(--primary);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-/* Faint blueprint grid backdrop */
-@utility grid-lines {
-  background-image:
-    linear-gradient(var(--color-foreground) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-foreground) 1px, transparent 1px);
-  background-size: 60px 60px;
-}
-
-/* ── Motion ────────────────────────────────────────────────────────────── */
-
-/* Hero entrance: pure CSS so it runs without JS and never hides content
-   from non-animating environments. */
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
+/* Scroll reveal: content is visible by default and only hidden once the
+   reveal script has stamped `reveal-ready` on <html>, so a blocked or failed
+   JS chunk can never hide server HTML. */
 @media (prefers-reduced-motion: no-preference) {
-  .hero-rise {
-    animation: rise-in 0.5s ease-out both;
-    animation-delay: var(--rise-delay, 0s);
-  }
-}
-
-/* Scroll reveal: content is visible by default. It is only hidden once the
-   reveal script has actually loaded and stamped `reveal-ready` on <html>,
-   so a blocked or failed JS chunk can never hide server HTML. */
-@media (prefers-reduced-motion: no-preference) {
-  /* :not(:focus-within) is load-bearing, not a nicety. Tabbing can move focus
-     into a block the observer has not revealed yet — a keyboard user would
-     then be focused on an invisible control. Anything containing focus is
-     always painted, whatever the observer thinks. */
+  /* :not(:focus-within) keeps anything holding keyboard focus visible, even
+     if the observer hasn't revealed it yet */
   .reveal-ready [data-reveal]:not(.in-view):not(:focus-within) {
     opacity: 0;
     transform: translateY(16px);
@@ -260,66 +193,12 @@
     transition:
       opacity 0.45s ease-out,
       transform 0.45s ease-out;
-    transition-delay: var(--reveal-delay, 0s);
   }
 
-  /* No fade when focus is what revealed it. Tabbing into an unrevealed block
-     would otherwise land on a control that is still animating up from zero
-     opacity — briefly focused on something invisible, which is the exact
-     failure the :focus-within guard exists to prevent. */
+  /* no fade when focus revealed it, or focus lands on a half-visible control */
   .reveal-ready [data-reveal]:focus-within {
     transition: none;
   }
-}
-
-/* Project panel crossfade on selection (CSS-only, no motion library) */
-@media (prefers-reduced-motion: no-preference) {
-  .panel-fade {
-    animation: fade-in 0.25s ease-out both;
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Hero stage copy: the block remounts per stage and rises in (CSS-only).
-   No exit animation by design — a wait-for-exit sequence would add ~250ms
-   of dead time to every stage change. */
-@keyframes stage-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .stage-in {
-    animation: stage-rise 0.4s ease-out both;
-  }
-}
-
-@keyframes pulse-dot {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
-}
-
-@utility animate-pulse-dot {
-  animation: pulse-dot 1.6s ease-in-out infinite;
 }
 
 /* Native dialog styling */

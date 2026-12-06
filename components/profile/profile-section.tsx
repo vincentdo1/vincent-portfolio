@@ -8,20 +8,7 @@ import {
   techStack,
 } from "@/lib/content";
 
-/**
- * How I work, the stack, education, and the closing action.
- *
- * The four capability cards used to sit on a pinned horizontal rail driven by
- * vertical scroll, with each card tilting and fading by distance from the
- * viewport centre. That was a second unusual scroll model immediately after a
- * six-screen one, off-centre cards dropped to 50% opacity on body text that
- * was already muted, and the fixed 22rem card height could not fit alongside
- * the heading on a short screen.
- *
- * It is a plain responsive grid now. Every card is fully legible at all times,
- * nothing moves, and the section is a normal-flow, server-rendered block with
- * no client JavaScript at all.
- */
+/** How I work: capability cards, core stack, education, and off-hours. */
 export function ProfileSection() {
   return (
     <section
@@ -75,7 +62,6 @@ export function ProfileSection() {
           ))}
         </ul>
 
-        {/* Curated, not exhaustive — the résumé is the full inventory. */}
         <div className="mt-14" data-reveal>
           <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground mb-5">
             Core stack
