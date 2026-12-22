@@ -640,11 +640,12 @@ export function startField(
     const globeShown = smooth(1.15 - Math.abs(progress - GLOBE) * 1.6);
     if (globeShown > 0.6) routeAge += seconds;
     const turn = Math.min(1, seconds * (globeView.held ? 16 : 2.6));
-    globe.pitch += (globeView.pitch - globe.pitch) * turn;
+    const over = globeView.pitch - globe.pitch;
+    globe.pitch += over * turn;
     // the short way round
-    const around = globeView.yaw - globe.yaw;
-    globe.yaw +=
-      (around - 2 * Math.PI * Math.round(around / (2 * Math.PI))) * turn;
+    let around = globeView.yaw - globe.yaw;
+    around -= 2 * Math.PI * Math.round(around / (2 * Math.PI));
+    globe.yaw += around * turn;
 
     // once only ambient motion is left, half the frame rate is plenty
     const quiet = settled && born === 1 && now - lastInput > 600;
@@ -654,7 +655,11 @@ export function startField(
     }
 
     const moving =
-      !settled || born < 1 || energy > 0 || Math.abs(around) > 0.002;
+      !settled ||
+      born < 1 ||
+      energy > 0 ||
+      Math.abs(around) > 0.002 ||
+      Math.abs(over) > 0.002;
     if (moving && !document.hidden) frame = requestAnimationFrame(tick);
     else if (!moving) globeView.onFrame?.(globeShown > 0.5 ? spotOf : null);
   }

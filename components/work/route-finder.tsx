@@ -32,12 +32,11 @@ const FlatGlobe = dynamic(
 type Library = typeof Graph & typeof Globe;
 
 /** The graph is 30 KB, so it loads when the section comes near. */
-let library: Promise<Library> | null = null;
-const loadLibrary = () =>
-  (library ??= Promise.all([
+const loadLibrary = (): Promise<Library> =>
+  Promise.all([
     import("@/lib/airports/graph"),
     import("@/lib/airports/globe"),
-  ]).then(([graph, globe]) => ({ ...graph, ...globe })));
+  ]).then(([graph, globe]) => ({ ...graph, ...globe }));
 
 export type Answer = {
   stops: { code: string; city: string }[];
@@ -92,10 +91,23 @@ export function RouteFinder({ initial }: { initial: Answer }) {
 
   /** The question as it stands, for the library to answer once it's loaded. */
   const latest = useRef<Query>(finder.start);
+  /** Offline, the answer on screen stays, and the next use tries again. */
+  const load = useCallback(
+    () =>
+      loadLibrary().then(
+        (loaded) => {
+          setLib(loaded);
+          search(loaded, latest.current);
+        },
+        () => {},
+      ),
+    [search],
+  );
   function ask(change: Partial<Query>) {
     latest.current = { ...latest.current, ...change };
     setQuery(latest.current);
     if (lib) search(lib, latest.current);
+    else void load();
   }
 
   useEffect(() => {
@@ -103,19 +115,13 @@ export function RouteFinder({ initial }: { initial: Answer }) {
       ([entry]) => {
         if (!entry.isIntersecting) return;
         observer.disconnect();
-        loadLibrary().then(
-          (loaded) => {
-            setLib(loaded);
-            search(loaded, latest.current);
-          },
-          () => {}, // offline: the server's answer stays up
-        );
+        void load();
       },
       { rootMargin: "600px" },
     );
     if (area.current) observer.observe(area.current);
     return () => observer.disconnect();
-  }, [search]);
+  }, [load]);
 
   // Labels follow the globe outside React, once per drawn frame.
   const place = useCallback(
@@ -141,16 +147,21 @@ export function RouteFinder({ initial }: { initial: Answer }) {
   useEffect(() => {
     if (!flat) return onGlobeFrame(place);
     if (!lib || !area.current) return;
-    const { clientWidth, clientHeight } = area.current;
-    const radius = Math.min(clientWidth, clientHeight) / FLAT_SPAN;
-    place((airport) => {
-      const [x, y, z] = lib.turn(
-        lib.airportPoints[airport],
-        view.pitch,
-        view.yaw,
-      );
-      return { x: x * radius, y: -y * radius, front: z > 0 };
+    // called once at the start, and again whenever the globe changes size
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      const radius =
+        Math.min(contentRect.width, contentRect.height) / FLAT_SPAN;
+      place((airport) => {
+        const [x, y, z] = lib.turn(
+          lib.airportPoints[airport],
+          view.pitch,
+          view.yaw,
+        );
+        return { x: x * radius, y: -y * radius, front: z > 0 };
+      });
     });
+    observer.observe(area.current);
+    return () => observer.disconnect();
   }, [flat, lib, place, view]);
 
   /** The airport nearest the pointer, if one is close. */
@@ -225,6 +236,8 @@ export function RouteFinder({ initial }: { initial: Answer }) {
       )),
     [lib],
   );
+  /** Suggestions need the data, so a field asks for it before it's typed in. */
+  const wake = () => void (lib ?? load());
   const flights = answer.stops.length - 1;
 
   return (
@@ -234,6 +247,7 @@ export function RouteFinder({ initial }: { initial: Answer }) {
           label={finder.from}
           value={query.from}
           onPick={(from) => ask({ from })}
+          onFocus={wake}
           lib={lib}
           listId={`${id}-list`}
         />
@@ -249,6 +263,7 @@ export function RouteFinder({ initial }: { initial: Answer }) {
           label={finder.to}
           value={query.to}
           onPick={(to) => ask({ to })}
+          onFocus={wake}
           lib={lib}
           listId={`${id}-list`}
         />
@@ -394,12 +409,14 @@ function AirportField({
   label,
   value,
   onPick,
+  onFocus,
   lib,
   listId,
 }: {
   label: string;
   value: string;
   onPick: (code: string) => void;
+  onFocus: () => void;
   lib: Library | null;
   listId: string;
 }) {
@@ -444,7 +461,7 @@ function AirportField({
         placeholder={finder.placeholder}
         autoComplete="off"
         spellCheck={false}
-        onFocus={() => void loadLibrary().catch(() => {})}
+        onFocus={onFocus}
         onClick={(e) => typed === null && selectSoon(e.currentTarget)}
         onChange={(e) => edit(e.target.value)}
         onBlur={() => {

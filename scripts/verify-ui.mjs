@@ -738,6 +738,42 @@ await section("DEMOS", async () => {
     "a paused field stays paused on the next visit",
     (await motionLabel()) === "Play motion",
   );
+
+  // From Auckland to Honolulu the globe turns the short way round, past 180°.
+  // Once it's there nothing moves, so nothing should be drawn.
+  await p.evaluate(() => {
+    const draw = WebGL2RenderingContext.prototype.drawArrays;
+    window.draws = 0;
+    WebGL2RenderingContext.prototype.drawArrays = function (...args) {
+      window.draws++;
+      return draw.apply(this, args);
+    };
+    document
+      .getElementById("airport-routing")
+      .scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  await new Promise((r) => setTimeout(r, 1500));
+  const ends = await p.$$("#airport-routing input[list]");
+  for (const pair of [
+    ["SYD", "AKL"],
+    ["LAX", "HNL"],
+  ]) {
+    for (const [i, code] of pair.entries()) {
+      await ends[i].click();
+      await new Promise((r) => setTimeout(r, 150));
+      await ends[i].type(code);
+    }
+    await new Promise((r) => setTimeout(r, 4000));
+  }
+  const drawn = await p.evaluate(() => window.draws);
+  await new Promise((r) => setTimeout(r, 1000));
+  const since = (await p.evaluate(() => window.draws)) - drawn;
+  ok(
+    "and draws nothing once the globe has turned",
+    drawn > 0 && since === 0,
+    `${drawn}, then ${since} more`,
+  );
+
   await p.click("footer .field-control");
   ok("and can be started again", (await motionLabel()) === "Pause motion");
   await p.close();

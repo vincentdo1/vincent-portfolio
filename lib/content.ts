@@ -142,7 +142,7 @@ export const finder = {
   // "under 1", because some browsers only count whole milliseconds
   effort: (reached: number, total: number, ms: number | null) =>
     `The search reached ${reached} of ${total} airports${ms === null ? "" : ` in ${ms < 1 ? "under 1" : ms.toFixed(1)} ms`}.`,
-  none: "No route: nothing flies out of there in this data.",
+  none: "No route: one of these airports has no flights in this data.",
   note: "This runs in your browser, on the graph the service is deployed with and with the same two searches. Drag the globe to turn it, or pick an airport on it.",
   credit: "Routes from OpenFlights, June 2014.",
   creditHref: "https://openflights.org/data",

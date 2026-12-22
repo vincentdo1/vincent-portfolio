@@ -7,6 +7,7 @@ import {
   airports,
   findRoute,
   routeCount,
+  routesFrom,
   type Mode,
 } from "../lib/airports/graph.ts";
 
@@ -34,6 +35,15 @@ const ask = (from: string, to: string, mode: Mode) =>
 test("the graph is the one the page describes", () => {
   assert.equal(airports.length, 500);
   assert.equal(routeCount, 16_379);
+});
+
+test("a pair without a route has an end without flights, as the page says", () => {
+  const busy = new Set(routesFrom.flatMap((out, i) => (out.length ? [i] : [])));
+  const idle = airports.findIndex((_, i) => !busy.has(i));
+  // a search for an airport nothing flies to reaches all that can be reached
+  for (const from of busy)
+    assert.deepEqual(new Set(findRoute(from, idle, "hops").reached), busy);
+  assert.deepEqual(findRoute(idle, [...busy][0], "hops").path, []);
 });
 
 test("both searches give the paths the C++ service gives", () => {
