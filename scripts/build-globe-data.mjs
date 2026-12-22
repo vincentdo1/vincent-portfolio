@@ -1,0 +1,179 @@
+#!/usr/bin/env node
+/**
+ * Writes lib/airports/data.ts: the 500 airports and 16,379 routes the deployed
+ * C++ service loads, plus a 1° land mask for the globe's dots.
+ *
+ *   git clone https://github.com/vincentdo1/airports-paths
+ *   npm pack world-atlas@2 && tar xzf world-atlas-2*.tgz
+ *   node scripts/build-globe-data.mjs airports-paths package/land-110m.json
+ *
+ * Routes keep the order they have in edges500.txt. The service's BFS breaks
+ * ties by that order, so keeping it is what makes the browser's answers match.
+ */
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+const [repo, landFile] = process.argv.slice(2);
+if (!repo || !landFile) {
+  console.error(
+    "usage: build-globe-data.mjs <airports-paths checkout> <land-110m.json>",
+  );
+  process.exit(2);
+}
+const read = (f) => readFileSync(join(repo, "data", f), "utf8");
+const words = (f) =>
+  read(f)
+    .trim()
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/));
+
+// ── Airports and routes ───────────────────────────────────────────────────
+const places = new Map();
+for (const line of read("airports.csv").split("\n")) {
+  const f = line
+    .match(/("([^"\\]|\\.)*"|[^,]*)(,|$)/g)
+    ?.map((c) =>
+      c.replace(/,$/, "").replace(/^"|"$/g, "").replace(/\\(.)/g, "$1"),
+    );
+  if (f?.[4]) places.set(f[4], { city: f[2], country: f[3] });
+}
+
+const nodes = words("nodes500.txt").map(([code, lat, lon]) => ({
+  code,
+  lat: Number(lat),
+  lon: Number(lon),
+  ...places.get(code),
+  out: [],
+  degree: 0,
+}));
+const byCode = new Map(nodes.map((n) => [n.code, n]));
+
+const seen = new Set();
+for (const [id, from, to] of words("edges500.txt")) {
+  // the same rules as AdjList::insertEdge: both ends must exist, first wins
+  if (seen.has(id) || !byCode.has(from) || !byCode.has(to)) continue;
+  seen.add(id);
+  byCode.get(from).out.push(byCode.get(to));
+  byCode.get(from).degree++;
+  byCode.get(to).degree++;
+}
+
+// Busiest first, so common destinations get small numbers and compress well.
+nodes.sort((a, b) => b.degree - a.degree || (a.code < b.code ? -1 : 1));
+nodes.forEach((n, i) => (n.index = i));
+
+const table = nodes
+  .map((n) =>
+    [n.code, n.city, n.country, n.lat.toFixed(3), n.lon.toFixed(3)].join("|"),
+  )
+  .join("\n");
+
+// Two characters per route, one row per airport.
+const ALPHABET =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const pair = (n) => ALPHABET[n >> 6] + ALPHABET[n & 63];
+const routes = nodes
+  .map((n) => n.out.map((o) => pair(o.index)).join(""))
+  .join("\n");
+
+// ── Land mask ─────────────────────────────────────────────────────────────
+const topo = JSON.parse(readFileSync(landFile, "utf8"));
+const arcs = topo.arcs.map((arc) => {
+  let x = 0;
+  let y = 0;
+  return arc.map(([dx, dy]) => {
+    x += dx;
+    y += dy;
+    return [
+      x * topo.transform.scale[0] + topo.transform.translate[0],
+      y * topo.transform.scale[1] + topo.transform.translate[1],
+    ];
+  });
+});
+const ring = (ids) =>
+  unwrap(ids.flatMap((i) => (i >= 0 ? arcs[i] : [...arcs[~i]].reverse())));
+
+/**
+ * Makes a ring that crosses 180° (Fiji) continuous, so it isn't read as a band
+ * around the whole world. Antarctica circles the pole and can't be; it's
+ * already closed along the bottom of the map.
+ */
+function unwrap(points) {
+  let shift = 0;
+  const out = points.map(([x, y], i) => {
+    const step = i ? x - points[i - 1][0] : 0;
+    if (Math.abs(step) > 180) shift -= Math.sign(step) * 360;
+    return [x + shift, y];
+  });
+  return shift === 0 ? out : points;
+}
+const rings = topo.objects.land.geometries.flatMap((g) =>
+  (g.type === "Polygon" ? [g.arcs] : g.arcs).flatMap((p) => p.map(ring)),
+);
+const isLand = (lon, lat) =>
+  lat < -84 || // the source cuts Antarctica off before the pole
+  within(lon, lat) ||
+  within(lon - 360, lat) ||
+  within(lon + 360, lat);
+const within = (lon, lat) => {
+  let inside = false;
+  for (const r of rings)
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, yi] = r[i];
+      const [xj, yj] = r[j];
+      if (
+        yi > lat !== yj > lat &&
+        lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi
+      )
+        inside = !inside;
+    }
+  return inside;
+};
+
+// Run lengths, starting with water, row by row from the north pole.
+const runs = [];
+let current = false;
+let length = 0;
+let land = 0;
+for (let row = 0; row < 180; row++)
+  for (let col = 0; col < 360; col++) {
+    const here = isLand(col - 179.5, 89.5 - row);
+    if (here) land++;
+    if (here === current) length++;
+    else {
+      runs.push(length);
+      current = here;
+      length = 1;
+    }
+  }
+runs.push(length);
+
+// ── Output ────────────────────────────────────────────────────────────────
+mkdirSync("lib/airports", { recursive: true });
+writeFileSync(
+  "lib/airports/data.ts",
+  `/**
+ * Generated by scripts/build-globe-data.mjs. Don't edit by hand.
+ *
+ * Airports and routes: a June 2014 snapshot from OpenFlights
+ * (https://openflights.org/data), cut to 500 airports by
+ * https://github.com/vincentdo1/airports-paths. This derived database is
+ * available under the Open Database License 1.0
+ * (https://opendatacommons.org/licenses/odbl/1-0/).
+ *
+ * Land: Natural Earth 1:110m, public domain.
+ */
+
+/** code|city|country|latitude|longitude, one airport per line. */
+export const AIRPORT_TABLE = ${JSON.stringify(table)};
+
+/** One line per airport: two base64url characters per outgoing route. */
+export const ROUTE_TABLE = ${JSON.stringify(routes)};
+
+/** 1° land grid from the north pole down: run lengths, water first, base 36. */
+export const LAND_RUNS = ${JSON.stringify(runs.map((n) => n.toString(36)).join(" "))};
+`,
+);
+console.log(
+  `${nodes.length} airports, ${nodes.reduce((n, a) => n + a.out.length, 0)} routes, ${land} of 64800 cells are land`,
+);
