@@ -23,6 +23,12 @@ const nextConfig: NextConfig = {
     // `import text from "./file.json?raw"` gives the file as a string
     rules: { "*.json": { condition: { query: "?raw" }, type: "text" } },
   },
+  // the address people guess, or are told
+  async redirects() {
+    return [
+      { source: "/resume", destination: "/resume.pdf", permanent: false },
+    ];
+  },
   // Only responses the Worker gives pass through here. Files in public/ and
   // /_next/static are served by the Workers asset layer before Next runs, so
   // their headers (these, plus the cache rules) live in public/_headers.
