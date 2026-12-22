@@ -14,26 +14,36 @@ import { experiences, projects, site } from "@/lib/content";
 // read from the role list so it follows job changes
 const currentEmployer = experiences.find((e) => e.current)?.company;
 
-const personJsonLd = {
+// https://developers.google.com/search/docs/appearance/structured-data/profile-page
+const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "Person",
-  name: site.name,
-  jobTitle: site.role,
-  url: "https://vmd306.com",
-  ...(currentEmployer && {
-    worksFor: { "@type": "Organization", name: currentEmployer },
-  }),
-  alumniOf: {
-    "@type": "CollegeOrUniversity",
-    name: "University of Illinois Urbana-Champaign",
+  "@type": "ProfilePage",
+  mainEntity: {
+    "@type": "Person",
+    name: site.name,
+    jobTitle: site.role,
+    url: "https://vmd306.com",
+    ...(currentEmployer && {
+      worksFor: { "@type": "Organization", name: currentEmployer },
+    }),
+    alumniOf: {
+      "@type": "CollegeOrUniversity",
+      name: "University of Illinois Urbana-Champaign",
+    },
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Chicago",
+      addressRegion: "IL",
+      addressCountry: "US",
+    },
+    sameAs: [site.github, site.linkedin, site.chesscom],
+    // the two projects, so they can be found outside the page
+    subjectOf: projects.map((p) => ({
+      "@type": "CreativeWork",
+      name: p.name,
+      url: p.links[0]?.href,
+    })),
   },
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Chicago",
-    addressRegion: "IL",
-    addressCountry: "US",
-  },
-  sameAs: [site.github, site.linkedin, site.chesscom],
 };
 
 export default function Home() {
@@ -108,17 +118,7 @@ export default function Home() {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            ...personJsonLd,
-            // the flagship projects, so they are discoverable outside the page
-            subjectOf: projects.map((p) => ({
-              "@type": "CreativeWork",
-              name: p.name,
-              url: p.links[0]?.href,
-            })),
-          }),
-        }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
     </div>
   );

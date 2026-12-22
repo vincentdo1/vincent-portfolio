@@ -36,13 +36,27 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "./",
   },
+  // These live in public/, not app/, so they're served without waking the
+  // Worker. scripts/render-share.mjs makes all but icon.svg.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   openGraph: {
     title,
     description,
     url: "./",
     siteName: "Vincent Do",
     type: "website",
-    // og:image is auto-generated from app/opengraph-image.tsx
+    images: {
+      url: "/card.jpg",
+      width: 1200,
+      height: 630,
+      alt: "Vincent Do, software engineer in Chicago, beside a globe drawn in green dots with flight routes across it",
+    },
   },
   twitter: {
     card: "summary_large_image",

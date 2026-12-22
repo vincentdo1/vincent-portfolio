@@ -303,3 +303,10 @@ export const contact = {
   availability:
     "Open to conversations about work across hardware, software, and ML.",
 } as const;
+
+export const notFound = {
+  kicker: "Page not found",
+  title: "404",
+  body: "There's nothing at this address. The link may have a typo in it.",
+  link: "Go to the front page",
+} as const;

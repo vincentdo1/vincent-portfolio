@@ -765,6 +765,82 @@ await section("CONTENT SECURITY POLICY", async () => {
   await p.close();
 });
 
+// ── Link previews, icons, and addresses that don't exist ──────────────────
+await section("SHARING AND MISSING PAGES", async () => {
+  const at = (path) => new globalThis.URL(path, URL);
+  const p = await browser.newPage();
+  await p.goto(URL, { waitUntil: "domcontentloaded" });
+  const head = await p.evaluate(() => {
+    const meta = (name) =>
+      document.querySelector(`meta[property="og:${name}"]`)?.content;
+    return {
+      card: meta("image"),
+      size: `${meta("image:width")}x${meta("image:height")}`,
+      icons: [
+        ...document.querySelectorAll("link[rel~='icon'], link[rel^='apple']"),
+      ].map((link) => link.getAttribute("href")),
+    };
+  });
+  // the tag names the live site, so ask this server for the same path
+  const card = await fetch(at(new globalThis.URL(head.card).pathname));
+  const { width, height } = await sharp(await card.arrayBuffer()).metadata();
+  ok(
+    "the link preview has the size the page gives for it",
+    `${width}x${height}` === head.size,
+    `${width}x${height} vs ${head.size}`,
+  );
+  const icons = await Promise.all(
+    head.icons.map(async (href) => {
+      const reply = await fetch(at(href));
+      return reply.ok && reply.headers.get("content-type").startsWith("image/");
+    }),
+  );
+  ok(
+    "every icon loads",
+    icons.length === 3 && icons.every(Boolean),
+    `${head.icons} ${icons}`,
+  );
+  const resume = await fetch(at("/resume"));
+  ok(
+    "/resume leads to the PDF",
+    resume.headers.get("content-type") === "application/pdf",
+    resume.url,
+  );
+
+  for (const [w, h] of [
+    [320, 568],
+    [844, 390],
+    [1440, 900],
+  ]) {
+    await p.setViewport({ width: w, height: h });
+    const reply = await p.goto(at("/no-such-page"), {
+      waitUntil: "networkidle0",
+    });
+    const missing = await p.evaluate(() => {
+      const home = document.querySelector("main a[href='/']");
+      const box = home?.getBoundingClientRect();
+      return {
+        h1s: document.querySelectorAll("h1").length,
+        reachable:
+          !!box && box.bottom <= innerHeight && box.right <= innerWidth,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    ok(
+      `${w}px: a missing page says 404 and shows the way home`,
+      reply.status() === 404 &&
+        missing.h1s === 1 &&
+        missing.reachable &&
+        missing.overflow <= 0,
+      JSON.stringify({ status: reply.status(), ...missing }),
+    );
+  }
+  await p.click("main a[href='/']");
+  await p.waitForSelector("#work");
+  ok("and that link works", at("/").href === p.url(), p.url());
+  await p.close();
+});
+
 // ── Responsive matrix ─────────────────────────────────────────────────────
 for (const [w, h] of SIZES)
   await section(`RESPONSIVE ${w}x${h}`, async () => {
