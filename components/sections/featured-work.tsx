@@ -91,7 +91,7 @@ export function FeaturedWork() {
         >
           <FieldRegion targetId={chess.id} shape="brain" />
           <ProjectCopy project={chess} className="lg:col-span-5" />
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 print:hidden">
             <ChessPuzzle />
           </div>
         </article>
@@ -106,7 +106,7 @@ export function FeaturedWork() {
             project={airports}
             className="lg:col-span-5 lg:col-start-8"
           />
-          <div className="lg:col-span-7 lg:row-start-1">
+          <div className="lg:col-span-7 lg:row-start-1 print:hidden">
             <RouteFinder initial={firstAnswer()} />
           </div>
         </article>

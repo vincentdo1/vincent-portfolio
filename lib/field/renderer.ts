@@ -158,6 +158,8 @@ const FIELD_VERTEX = /* glsl */ `#version 300 es
   uniform float uFire;
   uniform float uSize;
   uniform float uStars;
+  // the pointer, how hard it pushes, and the canvas's width over its height
+  uniform vec4 uTouch;
 
   in vec4 aFrom;
   in vec4 aTo;
@@ -195,12 +197,19 @@ const FIELD_VERTEX = /* glsl */ `#version 300 es
 
     gl_Position = uCamera * vec4(pos, 1.0);
 
+    // points make way for a moving pointer, and close behind it
+    vec2 square = vec2(uTouch.w, 1.0);
+    vec2 away = (gl_Position.xy / gl_Position.w - uTouch.xy) * square;
+    float gap = max(length(away), 0.001);
+    float push = uTouch.z * pow(max(0.0, 1.0 - gap / 0.32), 2.0);
+    gl_Position.xy += away / gap / square * push * 0.15 * gl_Position.w;
+
     float glow = mix(
       light(aFrom, a.z - uFrom[3].z, uFromStyle),
       light(aTo, b.z - uTo[3].z, uToStyle),
       p
     );
-    glow += flight * 0.25;
+    glow += flight * 0.25 + push * 0.6;
 
     // stars: a few are much brighter than the rest, and they twinkle
     float rare = pow(aSeed.x, 14.0);
@@ -496,6 +505,8 @@ export function startField(
   let version = -1;
   let routeAge = 0;
   const pointer = { x: 0, y: 0, easedX: 0, easedY: 0 };
+  /** The gap that opens around the pointer. It trails the pointer a little. */
+  const touch = { x: 0, y: 0, push: 0 };
   const globe = { pitch: globeView.pitch, yaw: globeView.yaw };
 
   function resize() {
@@ -611,6 +622,10 @@ export function startField(
     const ease = Math.min(1, seconds * 4);
     pointer.easedX += (pointer.x - pointer.easedX) * ease;
     pointer.easedY += (pointer.y - pointer.easedY) * ease;
+    const follow = Math.min(1, seconds * 12);
+    touch.x += (pointer.x - touch.x) * follow;
+    touch.y += (pointer.y - touch.y) * follow;
+    touch.push *= isStill() ? 0 : Math.exp(-seconds / 0.5);
     thinking += (activity.thinking - thinking) * ease;
 
     if (version !== globeView.version) {
@@ -695,6 +710,9 @@ export function startField(
     gl.uniform1f(field.at("uTime"), time);
     gl.uniform1f(field.at("uSize"), size);
     gl.uniform1f(field.at("uStars"), Math.max(0, 1 - progress * 1.6));
+    // not on the globe, where it would move airports away from the click
+    const push = touch.push * smooth(1 - globeShown * 2);
+    gl.uniform4f(field.at("uTouch"), touch.x, -touch.y, push, width / height);
     const brain = Math.max(0, 1 - Math.abs(progress - BRAIN) * 1.4);
     gl.uniform1f(field.at("uFire"), brain * (0.75 + thinking * 1.1));
     gl.uniform3f(field.at("uColor"), ...cool);
@@ -755,6 +773,8 @@ export function startField(
     if (event.pointerType !== "mouse") return;
     pointer.x = (event.clientX / width) * 2 - 1;
     pointer.y = (event.clientY / height) * 2 - 1;
+    const moved = Math.hypot(event.movementX, event.movementY);
+    touch.push = Math.min(1, touch.push + moved / 260);
     wake();
   }
   function onResize() {

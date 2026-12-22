@@ -25,7 +25,7 @@ export function Intro() {
         {intro.body}
       </p>
 
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="mt-6 flex flex-wrap gap-2 print:hidden">
         <a href="#work" className={button.primary}>
           <ArrowDown
             className="hidden h-3.5 w-3.5 sm:block"

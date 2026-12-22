@@ -605,6 +605,9 @@ await section("PARTICLE FIELD", async () => {
       };
     }, id);
     await new Promise((r) => setTimeout(r, 1800));
+    const marked = await p.evaluate(
+      () => document.querySelector("[data-current]")?.id,
+    );
     const green = await sharp(await p.screenshot())
       .extract(slot)
       .extractChannel("green")
@@ -612,6 +615,7 @@ await section("PARTICLE FIELD", async () => {
       .toBuffer();
     const lit = green.filter((v) => v > 60).length / green.length;
     ok(`${shape} is drawn in its place`, lit > 0.01, `lit=${lit.toFixed(4)}`);
+    ok("and its section is marked as current", marked === id, marked);
   }
   await p.close();
 });
@@ -762,6 +766,35 @@ await section("CONTENT SECURITY POLICY", async () => {
   const own = [...blocked].filter((message) => !before.has(message));
   ok("and that was the policy's doing", own.length > 0);
   own.forEach((message) => blocked.delete(message));
+  await p.close();
+});
+
+// ── On paper ──────────────────────────────────────────────────────────────
+await section("PRINT", async () => {
+  const p = await fresh();
+  await p.emulateMediaType("print");
+  const paper = await p.evaluate(() => {
+    const shows = (el) => el.checkVisibility({ opacityProperty: true });
+    const copy = [...document.querySelectorAll("main h2, main h3, main p")];
+    return {
+      // whatever is only there for the screen, or only for a screen reader
+      missing: copy
+        .filter((el) => !shows(el) && !el.closest("[class*='print:hidden']"))
+        .map((el) => el.textContent.slice(0, 40)),
+      header: shows(document.querySelector("header")),
+      background: getComputedStyle(document.body).backgroundColor,
+    };
+  });
+  ok(
+    "all of the copy prints, scrolled to or not",
+    paper.missing.length === 0,
+    paper.missing.join(" | "),
+  );
+  ok(
+    "in dark ink on white, without the header",
+    !paper.header && paper.background === "rgb(255, 255, 255)",
+    JSON.stringify(paper),
+  );
   await p.close();
 });
 

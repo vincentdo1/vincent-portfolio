@@ -9,6 +9,7 @@ export const site = {
   role: "Software Engineer",
   focusAreas: "Embedded / Real-time / ML",
   location: "Chicago, IL",
+  home: "https://vmd306.com",
   email: "vincentdo306@gmail.com",
   github: "https://github.com/vincentdo1",
   linkedin: "https://linkedin.com/in/vincent-do-uiuc",

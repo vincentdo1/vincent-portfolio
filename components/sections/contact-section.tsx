@@ -22,6 +22,15 @@ export function ContactSection() {
           </p>
         </div>
 
+        {/* on paper there's nothing to click */}
+        <p className="hidden text-sm leading-relaxed print:block">
+          {[site.home, site.github, site.linkedin].map((url) => (
+            <span key={url} className="block">
+              {url.replace("https://", "")}
+            </span>
+          ))}
+        </p>
+
         <div className="max-w-sm text-sm leading-relaxed text-muted-foreground">
           <p>{profile.offClock}</p>
           <ExternalLink href={site.chesscom}>
@@ -29,7 +38,7 @@ export function ContactSection() {
           </ExternalLink>
         </div>
 
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2 print:hidden">
           <ContactTrigger className={button.primary}>
             <Mail className="h-3.5 w-3.5" aria-hidden="true" />
             Message

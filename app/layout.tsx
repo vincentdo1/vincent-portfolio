@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
+import { site } from "@/lib/content";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -30,7 +31,7 @@ const description =
   "Software engineer in Chicago focused on embedded, real-time, and ML systems. C++ at Northrop Grumman, formerly Boeing and Expedia. UIUC CS & Chemistry alum.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://vmd306.com"),
+  metadataBase: new URL(site.home),
   title,
   description,
   alternates: {

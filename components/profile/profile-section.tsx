@@ -75,7 +75,9 @@ export function ProfileSection() {
                 {education.school}
                 <br />
                 {education.degree}{" "}
-                <span className="text-muted-foreground">{education.years}</span>
+                <span className="whitespace-nowrap text-muted-foreground">
+                  {education.years}
+                </span>
               </p>
             </Row>
           </div>
