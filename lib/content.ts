@@ -29,6 +29,12 @@ const urls = {
     "https://cgsi.wisc.edu/2021/09/20/team-research-presents-a-new-approach-for-summer-undergraduate-research-programs/",
 } as const;
 
+/**
+ * 16016 as "16,016". `toLocaleString` would do, but its first call loads the
+ * browser's number formats, and that held up a slow phone for over 100 ms.
+ */
+const thousands = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
+
 /** A two- or three-value instrument readout, rendered as a <dl> grid. */
 export type Readout = { label: string; value: string };
 
@@ -100,8 +106,13 @@ export const puzzle = {
   boardLabel: "Chess puzzle, White to move and mate in two",
   prompt:
     "White is two rooks down for a knight and still wins. Pick a piece to start.",
+  search: "Run search",
+  searchAgain: "Search again",
+  reset: "Reset the board",
   note: "Or let a search find it. This one is plain MCTS with random playouts, running in your browser. The ResNet is in the live demo.",
   searching: "Searching.",
+  tally: (playouts: number) => `Visits in ${thousands(playouts)} playouts`,
+  visits: thousands,
   settled: (move: string) => `The search settled on ${move}.`,
   reply: (move: string, answer: string) =>
     `${move} ${answer} is forced. Now finish it.`,
@@ -123,12 +134,14 @@ export const finder = {
   to: "To",
   swap: "Swap the two airports",
   placeholder: "Code or city",
+  unknown: "No match",
   modeLabel: "What to minimize",
   modes: { hops: "Fewest flights", distance: "Shortest distance" },
   result: (flights: number, km: number) =>
-    `${flights} ${flights === 1 ? "flight" : "flights"}, ${km.toLocaleString("en-US")} km.`,
+    `${flights} ${flights === 1 ? "flight" : "flights"}, ${thousands(km)} km.`,
+  // "under 1", because some browsers only count whole milliseconds
   effort: (reached: number, total: number, ms: number | null) =>
-    `The search reached ${reached} of ${total} airports${ms === null ? "" : ` in ${ms < 0.1 ? "under 0.1" : ms.toFixed(1)} ms`}.`,
+    `The search reached ${reached} of ${total} airports${ms === null ? "" : ` in ${ms < 1 ? "under 1" : ms.toFixed(1)} ms`}.`,
   none: "No route: nothing flies out of there in this data.",
   note: "This runs in your browser, on the graph the service is deployed with and with the same two searches. Drag the globe to turn it, or pick an airport on it.",
   credit: "Routes from OpenFlights, June 2014.",
@@ -214,29 +227,24 @@ export const experiences: Experience[] = [
 
 /** Qualitative on purpose: the numbers live on the project and role cards. */
 export type Capability = {
-  code: string;
   title: string;
   body: string;
 };
 
 export const capabilities: Capability[] = [
   {
-    code: "01",
     title: "Real-time systems",
     body: "Embedded and real-time work, where a late message can mean a decision made on stale data. I spend most of my time a layer below the feature. The wire format, the SDK, the parts other teams shouldn't have to think about. I validate that layer on target hardware and trace timing or telemetry that looks wrong back to its cause.",
   },
   {
-    code: "02",
     title: "Backend and services",
     body: "Getting the data right is most of the work. I write REST and GraphQL APIs and the data processing behind them, and I check both with automated tests and mock responses before release.",
   },
   {
-    code: "03",
     title: "ML systems",
     body: "I build neural networks, train them on GPUs, and work with computer vision libraries like MediaPipe and Ultralytics. I'm fascinated by machines that mimic human perception, and making that work at scale excites me.",
   },
   {
-    code: "04",
     title: "Iteration until imperfection",
     body: "Nothing I build comes out perfect the first time, and waiting for perfect is how good work stalls. Chess taught me that early. You may not find the best move, but you still have to play one good enough to win. I ship when the tests, sanitizers, and local development environments let me defend my work.",
   },
@@ -295,7 +303,6 @@ export const profile = {
 
 export const education = {
   school: "University of Illinois Urbana-Champaign",
-  short: "UIUC",
   degree: "B.S. Computer Science & Chemistry",
   years: "2020 — 2024",
 } as const;

@@ -30,11 +30,17 @@ export function showRoute(route: Route, view: { pitch: number; yaw: number }) {
   wakeField();
 }
 
-/** Turns the globe. `held` while a pointer has hold of it. */
-export function turnGlobe(view: { pitch: number; yaw: number }, held: boolean) {
-  globeView.pitch = view.pitch;
-  globeView.yaw = view.yaw;
-  globeView.held = held;
+/** Turns the globe with a pointer that has hold of it. Returns the new angles. */
+export function dragGlobe(pitch: number, yaw: number) {
+  globeView.pitch = Math.max(-1.3, Math.min(1.3, globeView.pitch + pitch));
+  globeView.yaw += yaw;
+  globeView.held = true;
+  wakeField();
+  return { pitch: globeView.pitch, yaw: globeView.yaw };
+}
+
+export function releaseGlobe() {
+  globeView.held = false;
   wakeField();
 }
 

@@ -51,7 +51,7 @@ export function ProfileSection() {
 
           <div className="mt-7">
             {capabilities.map((c) => (
-              <Row key={c.code} title={c.title}>
+              <Row key={c.title} title={c.title}>
                 <p className="leading-relaxed text-foreground/90">{c.body}</p>
               </Row>
             ))}
