@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type PointerEvent,
@@ -15,9 +16,10 @@ import type * as Globe from "@/lib/airports/globe";
 import type * as Graph from "@/lib/airports/graph";
 import { finder } from "@/lib/content";
 import {
+  dragGlobe,
   onGlobeFrame,
+  releaseGlobe,
   showRoute,
-  turnGlobe,
   type Spot,
 } from "@/lib/field/globe-view";
 import { useFieldStatus } from "@/lib/field/status";
@@ -57,6 +59,7 @@ export function RouteFinder({ initial }: { initial: Answer }) {
   const [query, setQuery] = useState<Query>(finder.start);
   const [answer, setAnswer] = useState(initial);
   const [route, setRoute] = useState<Graph.Route | null>(null);
+  /** Where the flat globe faces. The particle one keeps its own angles. */
   const [view, setView] = useState({ pitch: 0, yaw: 0 });
   const [lib, setLib] = useState<Library | null>(null);
   const flat = useFieldStatus() === "off";
@@ -180,14 +183,8 @@ export function RouteFinder({ initial }: { initial: Answer }) {
       held.moved += Math.hypot(dx, dy);
       const { width, height } = area.current.getBoundingClientRect();
       const radius = (Math.min(width, height) / 2) * GLOBE_FILL;
-      setView((v) => {
-        const next = {
-          pitch: Math.max(-1.3, Math.min(1.3, v.pitch + dy / radius)),
-          yaw: v.yaw + dx / radius,
-        };
-        turnGlobe(next, true);
-        return next;
-      });
+      const next = dragGlobe(dy / radius, dx / radius);
+      if (flat) setView(next);
       return;
     }
     const at = nearest(event);
@@ -213,12 +210,21 @@ export function RouteFinder({ initial }: { initial: Answer }) {
   function onPointerUp(event: PointerEvent) {
     const held = drag.current;
     drag.current = null;
-    turnGlobe(view, false);
+    releaseGlobe();
     if (!held || held.moved > 6 || event.type === "pointercancel") return;
     const at = nearest(event);
     if (at !== null && lib) ask({ to: lib.airports[at].code });
   }
 
+  const suggestions = useMemo(
+    () =>
+      lib?.airports.map((a) => (
+        <option key={a.code} value={a.code}>
+          {a.city}, {a.country}
+        </option>
+      )),
+    [lib],
+  );
   const flights = answer.stops.length - 1;
 
   return (
@@ -246,13 +252,7 @@ export function RouteFinder({ initial }: { initial: Answer }) {
           lib={lib}
           listId={`${id}-list`}
         />
-        <datalist id={`${id}-list`}>
-          {lib?.airports.map((a) => (
-            <option key={a.code} value={a.code}>
-              {a.city}, {a.country}
-            </option>
-          ))}
-        </datalist>
+        <datalist id={`${id}-list`}>{suggestions}</datalist>
 
         <fieldset className="col-span-3 flex sm:ml-auto">
           <legend className="sr-only">{finder.modeLabel}</legend>
@@ -361,7 +361,35 @@ export function RouteFinder({ initial }: { initial: Answer }) {
   );
 }
 
-/** A text field for an airport code or city, with suggestions once loaded. */
+/**
+ * The airport some text names: a code, or the start of a city. Airports are
+ * sorted busiest first, so London is Heathrow.
+ */
+function match({ airports }: Library, text: string): string | null {
+  const wanted = text
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, ""); // the data has Zurich, not Zürich
+  if (wanted === "") return null;
+  const found =
+    airports.find((a) => a.code.toLowerCase() === wanted) ??
+    airports.find((a) => a.city.toLowerCase().startsWith(wanted));
+  return found?.code ?? null;
+}
+
+/**
+ * Selects a field's text, so typing replaces it. It waits for the browser,
+ * which would undo the selection when it places the caret.
+ */
+const selectSoon = (field: HTMLInputElement) =>
+  requestAnimationFrame(() => field.select());
+
+/**
+ * A text field for an airport, with suggestions once the data has loaded. A
+ * full code is picked at once and a city on Enter or on leaving the field,
+ * because "Los Angeles" starts with the code for Lagos.
+ */
 function AirportField({
   label,
   value,
@@ -375,64 +403,59 @@ function AirportField({
   lib: Library | null;
   listId: string;
 }) {
-  const [typed, setTyped] = useState<string | null>(null);
+  // the text so far, and the airport it was typed over: once another one is
+  // picked, on the globe or by swapping, the text is out of date
+  const [draft, setDraft] = useState<{ text: string; over: string } | null>(
+    null,
+  );
   const id = useId();
-  const city = lib?.airports[lib.airportIndex(value)]?.city;
+  const typed = draft?.over === value ? draft.text : null;
+  const found = typed === null ? value : lib && match(lib, typed);
 
-  /** The airport the text names: a code, or the start of a city. */
-  function match(text: string, exact: boolean): string | null {
-    if (!lib) return null;
-    const wanted = text.trim().toLowerCase();
-    if (wanted === "") return null;
-    const byCode = lib.airports.find((a) => a.code.toLowerCase() === wanted);
-    if (byCode || exact) return byCode?.code ?? null;
-    // airports are sorted busiest first, so London is Heathrow
-    return (
-      lib.airports.find((a) => a.city.toLowerCase().startsWith(wanted))?.code ??
-      null
-    );
+  function edit(text: string) {
+    const code = lib && match(lib, text);
+    const whole = code !== null && text.trim().toUpperCase() === code;
+    if (whole && code !== value) onPick(code);
+    setDraft({ text, over: whole ? code : value });
   }
 
   function settle() {
-    if (typed === null) return;
-    const code = match(typed, false);
-    if (code) onPick(code);
-    setTyped(null);
+    if (!found) return;
+    if (found !== value) onPick(found);
+    setDraft(null);
   }
 
   return (
     <div className="min-w-0 sm:w-36">
-      <label
-        htmlFor={id}
-        className="flex justify-between gap-2 font-mono text-xs text-muted-foreground"
-      >
-        {label}
-        <span className="truncate" aria-hidden="true">
-          {city}
+      <div className="flex justify-between gap-2 font-mono text-xs text-muted-foreground">
+        <label htmlFor={id}>{label}</label>
+        <span id={`${id}-city`} className="truncate">
+          {lib &&
+            (found
+              ? lib.airports[lib.airportIndex(found)].city
+              : typed && finder.unknown)}
         </span>
-      </label>
+      </div>
       <input
         id={id}
         list={listId}
+        aria-describedby={`${id}-city`}
         value={typed ?? value}
         placeholder={finder.placeholder}
         autoComplete="off"
         spellCheck={false}
-        onFocus={(e) => {
-          loadLibrary().catch(() => {});
-          e.currentTarget.select();
+        onFocus={() => void loadLibrary().catch(() => {})}
+        onClick={(e) => typed === null && selectSoon(e.currentTarget)}
+        onChange={(e) => edit(e.target.value)}
+        onBlur={() => {
+          settle();
+          setDraft(null);
         }}
-        onChange={(e) => {
-          const text = e.target.value;
-          setTyped(text);
-          const code = match(text, true);
-          if (code) {
-            onPick(code);
-            setTyped(null);
-          }
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          settle();
+          selectSoon(e.currentTarget);
         }}
-        onBlur={settle}
-        onKeyDown={(e) => e.key === "Enter" && settle()}
         className="mt-1 h-11 w-full border border-border-strong bg-background/70 px-3 text-base uppercase placeholder:normal-case placeholder:text-muted-foreground"
       />
     </div>

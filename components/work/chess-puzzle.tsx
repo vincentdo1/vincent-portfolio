@@ -212,6 +212,7 @@ export function ChessPuzzle() {
   }
 
   async function solve() {
+    if (busy) return;
     stop();
     const ticket = run.current;
     let current: Game | null = game.left === 0 ? NEW_GAME : game;
@@ -372,11 +373,12 @@ export function ChessPuzzle() {
           <button
             type="button"
             onClick={solve}
-            disabled={busy !== null}
-            className={`${button.outline} disabled:opacity-50`}
+            // not `disabled`, which would take the keyboard's focus away
+            aria-disabled={busy !== null}
+            className={`${button.outline} aria-disabled:opacity-50`}
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            {game.left === 0 ? "Search again" : "Run search"}
+            {game.left === 0 ? puzzle.searchAgain : puzzle.search}
           </button>
           {(game !== NEW_GAME || busy) && (
             <button
@@ -385,7 +387,7 @@ export function ChessPuzzle() {
               className={`${button.outline} px-4 sm:px-4`}
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sr-only">Reset the board</span>
+              <span className="sr-only">{puzzle.reset}</span>
             </button>
           )}
         </div>
@@ -393,7 +395,7 @@ export function ChessPuzzle() {
         {tallies.length > 0 ? (
           <table className="mt-5 w-full border-separate border-spacing-y-1 font-mono text-xs">
             <caption className="mb-1 text-left text-muted-foreground">
-              Visits in {playouts.toLocaleString("en-US")} playouts
+              {puzzle.tally(playouts)}
             </caption>
             <tbody>
               {tallies.map((t, i) => (
@@ -408,7 +410,7 @@ export function ChessPuzzle() {
                     />
                   </td>
                   <td className="text-right tabular-nums">
-                    {t.visits.toLocaleString("en-US")}
+                    {puzzle.visits(t.visits)}
                   </td>
                 </tr>
               ))}
