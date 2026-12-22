@@ -11,7 +11,7 @@ import {
   airports as graph,
   findRoute,
 } from "@/lib/airports/graph";
-import { finder, projects, type Project } from "@/lib/content";
+import { finder, profile, projects, type Project } from "@/lib/content";
 
 function ProjectCopy({
   project,
@@ -78,7 +78,7 @@ export function FeaturedWork() {
     <section
       id="work"
       aria-labelledby="work-heading"
-      className="relative scroll-mt-14 px-safe py-16 sm:py-20"
+      className="relative scroll-mt-14 px-safe pt-12 pb-8"
     >
       <div className="mx-auto w-full max-w-7xl">
         <SectionHeading id="work-heading">Featured work</SectionHeading>
@@ -87,7 +87,7 @@ export function FeaturedWork() {
           id={chess.id}
           aria-labelledby={`${chess.id}-heading`}
           // scroll-mt clears the fixed header when linked to directly
-          className="mt-12 grid scroll-mt-20 items-center gap-10 lg:grid-cols-12"
+          className="mt-8 grid scroll-mt-20 items-center gap-10 lg:grid-cols-12"
         >
           <FieldRegion targetId={chess.id} shape="brain" />
           <ProjectCopy project={chess} className="lg:col-span-5" />
@@ -99,7 +99,7 @@ export function FeaturedWork() {
         <article
           id={airports.id}
           aria-labelledby={`${airports.id}-heading`}
-          className="mt-20 grid scroll-mt-20 items-center gap-10 lg:mt-24 lg:grid-cols-12"
+          className="mt-10 grid scroll-mt-20 items-center gap-10 lg:grid-cols-12"
         >
           <FieldRegion targetId={airports.id} shape="globe" />
           <ProjectCopy
@@ -110,6 +110,16 @@ export function FeaturedWork() {
             <RouteFinder initial={firstAnswer()} />
           </div>
         </article>
+
+        <p
+          className="mt-6 border-t border-border pt-3 leading-relaxed text-muted-foreground"
+          data-reveal
+        >
+          {profile.alsoBuilt}{" "}
+          <ExternalLink href={profile.alsoBuiltHref} about="Exploding Chickens">
+            Live demo
+          </ExternalLink>
+        </p>
       </div>
     </section>
   );

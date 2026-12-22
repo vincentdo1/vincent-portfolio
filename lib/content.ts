@@ -216,7 +216,6 @@ export type Capability = {
   code: string;
   title: string;
   body: string;
-  tools: string[];
 };
 
 export const capabilities: Capability[] = [
@@ -224,38 +223,25 @@ export const capabilities: Capability[] = [
     code: "01",
     title: "Real-time systems",
     body: "Embedded and real-time work, where a late message can mean a decision made on stale data. I spend most of my time a layer below the feature. The wire format, the SDK, the parts other teams shouldn't have to think about. I validate that layer on target hardware and trace timing or telemetry that looks wrong back to its cause.",
-    tools: [
-      "C++20",
-      "FPGA-based hardware",
-      "SDK & protocol design",
-      "TCP/UDP",
-      "Linux",
-    ],
   },
   {
     code: "02",
     title: "Backend and services",
     body: "Getting the data right is most of the work. I write REST and GraphQL APIs and the data processing behind them, and I check both with automated tests and mock responses before release.",
-    tools: ["REST", "GraphQL", "Kotlin", "Node.js", "PostgreSQL"],
   },
   {
     code: "03",
     title: "ML systems",
     body: "I build neural networks, train them on GPUs, and work with computer vision libraries like MediaPipe and Ultralytics. I'm fascinated by machines that mimic human perception, and making that work at scale excites me.",
-    tools: ["PyTorch", "CUDA-backed training", "Flask", "Hugging Face"],
   },
   {
     code: "04",
     title: "Iteration until imperfection",
     body: "Nothing I build comes out perfect the first time, and waiting for perfect is how good work stalls. Chess taught me that early. You may not find the best move, but you still have to play one good enough to win. I ship when the tests, sanitizers, and local development environments let me defend my work.",
-    tools: ["CMake/CTest", "ASan/UBSan", "GitHub Actions", "Jenkins"],
   },
 ];
 
-/**
- * Curated, not exhaustive: the résumé has the full list. Four groups because
- * the grid is four columns at `lg`; a fifth would wrap onto its own row.
- */
+/** Curated, not exhaustive: the résumé has the full list. */
 export const techStack = [
   {
     label: "Languages",
@@ -268,23 +254,32 @@ export const techStack = [
       "SDK & protocol design",
       "Multithreading",
       "TCP/UDP sockets",
+      "Linux",
     ],
   },
   {
     label: "Backend & infra",
     items: [
-      "REST APIs",
+      "REST",
+      "GraphQL",
+      "Node.js",
       "PostgreSQL",
       "Podman",
       "Docker",
-      "Linux",
-      "CI/CD",
       "GitHub Actions",
+      "Jenkins",
     ],
   },
   {
     label: "ML & testing",
-    items: ["PyTorch", "CUDA-backed training", "ASan/UBSan"],
+    items: [
+      "PyTorch",
+      "CUDA-backed training",
+      "Hugging Face",
+      "Flask",
+      "CMake/CTest",
+      "ASan/UBSan",
+    ],
   },
 ] as const;
 

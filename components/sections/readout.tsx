@@ -9,16 +9,19 @@ const COLUMNS: Record<number, string> = {
 /** The label and value pairs under the intro, the projects, and the roles. */
 export function Readout({
   items,
+  stacked = false,
   className = "",
 }: {
   items: readonly ReadoutItem[];
+  /** One column again from `lg` up, for a narrow place beside the copy. */
+  stacked?: boolean;
   className?: string;
 }) {
   return (
     <dl
       // one column below `xs` (360px), where three are too narrow for a label
       // like THROUGHPUT
-      className={`grid grid-cols-1 gap-y-3 ${COLUMNS[items.length] ?? "xs:grid-cols-3"} ${className}`}
+      className={`grid grid-cols-1 content-start gap-y-3 ${COLUMNS[items.length] ?? "xs:grid-cols-3"} ${stacked ? "lg:grid-cols-1" : ""} ${className}`}
     >
       {items.map((r) => (
         <div

@@ -236,7 +236,7 @@ export function ChessPuzzle() {
   const most = Math.max(1, ...tallies.map((t) => t.visits));
 
   return (
-    <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_12.5rem]">
+    <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_14rem]">
       <div className="relative">
         {/* the brain fills the space behind the board and shows through it */}
         <FieldSlot

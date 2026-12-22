@@ -4,8 +4,8 @@ import { useSyncExternalStore } from "react";
 import { wakeField } from "./registry.ts";
 
 /**
- * The visitor's own switch for ambient motion, in the footer. Paused, the
- * field still follows the page as it scrolls but nothing moves by itself.
+ * The visitor's own switch for ambient motion. Paused, the field still
+ * follows the page as it scrolls, but nothing moves by itself.
  */
 const KEY = "motion";
 const listeners = new Set<() => void>();

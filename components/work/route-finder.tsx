@@ -285,7 +285,7 @@ export function RouteFinder({ initial }: { initial: Answer }) {
           if (hover.current) hover.current.style.opacity = "0";
         }}
         // pan-y: a sideways swipe turns the globe, an upward one scrolls on
-        className="relative mt-4 h-88 cursor-grab touch-pan-y select-none active:cursor-grabbing sm:h-120 lg:h-128"
+        className="relative mt-3 h-88 cursor-grab touch-pan-y select-none active:cursor-grabbing sm:h-108"
       >
         {flat && lib ? (
           <FlatGlobe
@@ -318,7 +318,7 @@ export function RouteFinder({ initial }: { initial: Answer }) {
         </div>
       </div>
 
-      <div role="status" className="mt-3">
+      <div role="status" className="mt-1">
         {flights < 0 ? (
           <p>{finder.none}</p>
         ) : (
@@ -345,7 +345,7 @@ export function RouteFinder({ initial }: { initial: Answer }) {
           </>
         )}
       </div>
-      <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         {finder.note}{" "}
         <a
           href={finder.creditHref}

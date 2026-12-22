@@ -88,7 +88,7 @@ export function TopBar() {
             aria-label="Message Vincent"
             className="tactical-chip ml-1 inline-flex h-11 shrink-0 items-center gap-2 bg-primary px-3 text-primary-foreground transition-colors hover:bg-foreground sm:px-4"
           >
-            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+            <Mail className="hidden h-3.5 w-3.5 xs:block" aria-hidden="true" />
             <span className="font-mono text-xs uppercase tracking-[0.2em]">
               Message
             </span>

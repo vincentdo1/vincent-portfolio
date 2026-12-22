@@ -20,6 +20,16 @@
   --breakpoint-xs: 360px;
 }
 
+/* Room for a shape beside the copy: a desktop, or a phone on its side. */
+@custom-variant wide {
+  @media (width >= 64rem) {
+    @slot;
+  }
+  @media (width >= 40rem) and (width < 64rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+
 /* One theme. The page is designed for dark and has no light mode. */
 :root {
   color-scheme: dark;
@@ -144,25 +154,46 @@
 /* Still pictures of the field's shapes, for visitors without the field:
    reduced motion, data saving, no WebGL, or no JavaScript. FieldBackdrop sets
    data-field on <html>. */
+@layer base {
+  [data-field-slot] {
+    position: relative;
+  }
+}
+
 .field-still {
   display: none;
+  /* out of the flow, so the slot keeps the size it has with the field */
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  /* the pictures are 1.25 slots wide, see scripts/render-stills.mjs */
+  scale: 1.25;
+}
+
+/* the opening stars fill their space instead of fitting in it */
+.field-still[src*="scatter"] {
+  object-fit: cover;
+  mask-image: linear-gradient(#000 70%, transparent);
 }
 
 [data-field="off"] .field-still {
   display: block;
 }
 
-/* each section shows its own picture, so nothing goes on the shared stage */
-[data-field="off"] .field-stage {
+/* no field, so no motion to pause */
+[data-field="off"] .field-control {
   display: none;
 }
 
 @media (scripting: none) {
   .field-still {
     display: block;
+  }
+
+  .field-control {
+    display: none;
   }
 }
 
