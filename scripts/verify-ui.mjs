@@ -45,8 +45,12 @@ async function section(name, run) {
 
 const browser = await launchChrome();
 
+const blocked = new Set();
 async function fresh({ js = true, reduced = false, noWebgl = false } = {}) {
   const page = await browser.newPage();
+  page.on("console", (m) => {
+    if (m.text().includes("Content Security Policy")) blocked.add(m.text());
+  });
   await page.setViewport({ width: 1440, height: 900 });
   if (!js) await page.setJavaScriptEnabled(false);
   if (reduced)
@@ -358,6 +362,41 @@ await section("CONTACT", async () => {
     ),
   );
   await p.close();
+});
+
+// ── Contact API: every message here is one it must turn away ──────────────
+await section("CONTACT API", async () => {
+  const send = async (changes = {}, headers = {}) => {
+    const body = {
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      message: "Hello.",
+      ref_id: "",
+      ...changes,
+    };
+    const res = await fetch(new globalThis.URL("/api/contact", URL), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: new globalThis.URL(URL).origin,
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    });
+    return `${res.status} ${(await res.json()).error}`;
+  };
+  const cases = [
+    ["another site", {}, { Origin: "https://example.com" }, /^403/],
+    ["a plain form post", {}, { "Content-Type": "text/plain" }, /^415/],
+    ["an oversized body", { message: "a".repeat(17_000) }, {}, /^413/],
+    ["a filled-in trap field", { ref_id: "x" }, {}, /^422 .*directly/],
+    ["two addresses in one", { email: "a@b.co,c@d.co" }, {}, /^400 .*valid/],
+    ["a throwaway address", { email: "a@mailinator.com" }, {}, /^400 .*own/],
+  ];
+  for (const [name, changes, headers, expected] of cases) {
+    const got = await send(changes, headers);
+    ok(`refuses ${name}`, expected.test(got), got);
+  }
 });
 
 // ── Real Tab order, not programmatic focus ────────────────────────────────
@@ -688,6 +727,44 @@ await section("RUNTIME CLEANLINESS", async () => {
   await page.close();
 });
 
+// ── Content-Security-Policy ───────────────────────────────────────────────
+await section("CONTENT SECURITY POLICY", async () => {
+  const policyOf = async (path) =>
+    (await fetch(new globalThis.URL(path, URL))).headers.get(
+      "content-security-policy",
+    );
+  const policy = await policyOf("/");
+  // scripts/csp.mjs runs in `npm run build`, so `npm run dev` has none
+  if (!policy) return console.log("  SKIP  no policy on this server");
+
+  for (const [name, value] of [
+    ["the page", policy],
+    ["a missing page", await policyOf("/no-such-page")],
+  ])
+    ok(
+      `${name} allows inline scripts by hash only`,
+      /script-src [^;]*'sha256-/.test(value) &&
+        !/script-src [^;]*'unsafe/.test(value),
+      value,
+    );
+
+  const p = await fresh();
+  const before = new Set(blocked);
+  ok(
+    "an injected inline script doesn't run",
+    await p.evaluate(() => {
+      const script = document.createElement("script");
+      script.textContent = "window.injected = true";
+      document.body.append(script);
+      return window.injected === undefined;
+    }),
+  );
+  const own = [...blocked].filter((message) => !before.has(message));
+  ok("and that was the policy's doing", own.length > 0);
+  own.forEach((message) => blocked.delete(message));
+  await p.close();
+});
+
 // ── Responsive matrix ─────────────────────────────────────────────────────
 for (const [w, h] of SIZES)
   await section(`RESPONSIVE ${w}x${h}`, async () => {
@@ -869,6 +946,12 @@ for (const [w, h] of SIZES)
 
     await p.close();
   });
+
+ok(
+  "the policy blocked nothing the page needs",
+  blocked.size === 0,
+  [...blocked].join(" | "),
+);
 
 console.log(
   `\n${pass}/${pass + fail} checks passed` + (fail ? ` — ${fail} FAILED` : ""),

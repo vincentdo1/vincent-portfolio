@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3002",
-    "build": "next build",
+    "build": "next build && node scripts/csp.mjs",
     "start": "next start",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
@@ -19,8 +19,7 @@
     "lucide-react": "^0.562.0",
     "next": "^16.4.6",
     "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "resend": "^6.12.3"
+    "react-dom": "19.2.3"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.20.19",

@@ -16,17 +16,28 @@
 
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
   },
 
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "vincentdo306-portfolio"
-    }
+      "service": "vincentdo306-portfolio",
+    },
+  ],
+
+  // Messages per client per minute, counted across a Cloudflare location and
+  // read in app/api/contact/route.ts. The namespace id is any number that no
+  // other Worker on the account uses.
+  "ratelimits": [
+    {
+      "name": "CONTACT_LIMIT",
+      "namespace_id": "3061",
+      "simple": { "limit": 5, "period": 60 },
+    },
   ],
 
   "observability": {
-    "enabled": true
-  }
+    "enabled": true,
+  },
 }
