@@ -22,7 +22,7 @@ const jsonLd = {
     "@type": "Person",
     name: site.name,
     jobTitle: site.role,
-    url: "https://vmd306.com",
+    url: site.home,
     ...(currentEmployer && {
       worksFor: { "@type": "Organization", name: currentEmployer },
     }),
@@ -54,7 +54,7 @@ export default function Home() {
       // containing scrollport and silently un-pins anything sticky inside
       className="min-h-screen bg-background text-foreground selection:bg-primary/30 selection:text-foreground overflow-x-clip relative"
     >
-      <a href="#main-content" className="skip-link">
+      <a href="#main-content" className="skip-link print:hidden">
         Skip to content
       </a>
 
@@ -73,7 +73,7 @@ export default function Home() {
           <ContactSection />
         </main>
 
-        <footer className="relative z-10 border-t border-border/60 px-safe py-5">
+        <footer className="relative z-10 border-t border-border/60 px-safe py-5 print:hidden">
           {/* DOM order matches visual order, so Tab follows what you see; no
               `order-first` or `flex-col-reverse` here */}
           <div className="mx-auto max-w-7xl flex flex-col sm:flex-row-reverse items-center justify-between gap-4">

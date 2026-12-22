@@ -15,7 +15,7 @@ export function Opening({ id, children }: { id: string; children: ReactNode }) {
       id={id}
       aria-labelledby={`${id}-heading`}
       // pt-14 clears the fixed header
-      className="relative flex min-h-svh flex-col px-safe pt-14 pb-10 wide:justify-center lg:pb-14"
+      className="relative flex min-h-svh flex-col px-safe pt-14 print:min-h-0 pb-10 wide:justify-center lg:pb-14"
     >
       <FieldRegion targetId={id} shape="scatter" />
       <FieldSlot

@@ -46,11 +46,21 @@ export const places: Place[] = SHAPE_ORDER.map(() => ({
   clear: false,
 }));
 
+/** The section whose shape is showing. CSS marks it with `data-current`. */
+let current: HTMLElement | null = null;
+function setCurrent(section: HTMLElement | null) {
+  if (section === current) return;
+  current?.removeAttribute("data-current");
+  section?.setAttribute("data-current", "");
+  current = section;
+}
+
 let wake: (() => void) | null = null;
 
-/** The renderer's hook for restarting its loop. */
+/** The renderer's hook for restarting its loop, or null once it stops. */
 export function setWaker(fn: (() => void) | null) {
   wake = fn;
+  if (!fn) setCurrent(null);
 }
 
 /** Restart the field's loop, for a change it can't see coming. */
@@ -88,6 +98,7 @@ export function measure(width: number, height: number): number {
   const middle = height / 2;
   let nearest = Infinity;
   let target = 0;
+  let owner: HTMLElement | null = null;
 
   for (const { section, slots, index } of entries) {
     const box = section.getBoundingClientRect();
@@ -96,6 +107,7 @@ export function measure(width: number, height: number): number {
     if (away < nearest) {
       nearest = away;
       target = index;
+      owner = section;
     }
 
     const place = places[index];
@@ -116,5 +128,6 @@ export function measure(width: number, height: number): number {
       place.clear = false;
     }
   }
+  setCurrent(owner);
   return target;
 }

@@ -16,11 +16,13 @@ function Role({ role, shape }: { role: Experience; shape: ShapeKey }) {
     <article
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="grid scroll-mt-20 gap-x-8 border-t border-border py-6 sm:grid-cols-[minmax(0,1fr)_14rem] lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-10"
+      className="group grid scroll-mt-20 print:block gap-x-8 border-t border-border py-6 sm:grid-cols-[minmax(0,1fr)_14rem] lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-10"
     >
       <FieldRegion targetId={id} shape={shape} />
 
-      <p className="font-mono text-xs uppercase leading-relaxed tracking-[0.14em] text-muted-foreground lg:col-span-2 lg:pt-1.5">
+      {/* The line over the dates marks the role whose shape is showing, since
+          several are on a wide screen at once. */}
+      <p className="relative font-mono text-xs uppercase leading-relaxed tracking-[0.14em] text-muted-foreground before:absolute before:inset-x-0 before:-top-6 before:hidden before:h-0.5 before:origin-left before:scale-x-0 before:bg-primary before:transition-transform before:duration-500 group-data-current:before:scale-x-100 lg:col-span-2 lg:pt-1.5 lg:before:block">
         <span className={role.current ? "text-signal" : "text-foreground"}>
           {role.period}
         </span>

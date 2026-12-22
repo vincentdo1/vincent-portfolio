@@ -71,7 +71,7 @@ export function FieldBackdrop() {
       ref={host}
       aria-hidden="true"
       // lvh, so a phone's address bar sliding away doesn't resize the canvas
-      className="pointer-events-none fixed inset-x-0 top-0 z-0 h-lvh"
+      className="pointer-events-none fixed inset-x-0 top-0 z-0 h-lvh print:hidden"
     />
   );
 }
