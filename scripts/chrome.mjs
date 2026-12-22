@@ -6,8 +6,9 @@ import puppeteer from "puppeteer-core";
  * Testing in /Applications, then /usr/bin. A Chrome installed into ./chrome
  * with `npx @puppeteer/browsers install chrome@stable` needs $CHROME_PATH.
  *
- * The flags give a machine without a GPU software WebGL2. The particle field
- * refuses that by default, hence `--ignore-gpu-blocklist`.
+ * The flags give a machine without a GPU an emulated WebGL2. The page turns
+ * that down and shows still pictures, so new pages also hide the renderer's
+ * name from it. `browser.defaultBrowserContext().newPage()` doesn't.
  */
 const CANDIDATES = [
   process.env.CHROME_PATH,
@@ -26,7 +27,7 @@ export async function launchChrome() {
     );
     process.exit(2);
   }
-  return puppeteer.launch({
+  const browser = await puppeteer.launch({
     executablePath,
     headless: "shell",
     args: [
@@ -37,4 +38,20 @@ export async function launchChrome() {
       "--ignore-gpu-blocklist",
     ],
   });
+
+  const newPage = browser.newPage.bind(browser);
+  browser.newPage = async () => {
+    const page = await newPage();
+    await page.evaluateOnNewDocument(() => {
+      const UNMASKED_RENDERER_WEBGL = 0x9246;
+      const real = WebGL2RenderingContext.prototype.getParameter;
+      WebGL2RenderingContext.prototype.getParameter = function (name) {
+        return name === UNMASKED_RENDERER_WEBGL
+          ? "hidden"
+          : real.call(this, name);
+      };
+    });
+    return page;
+  };
+  return browser;
 }

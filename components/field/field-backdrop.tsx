@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { openContext } from "@/lib/field/context";
 import { useFieldAllowed } from "@/lib/field/device";
 import { setFieldStatus } from "@/lib/field/status";
 import { motionPaused } from "@/lib/field/motion";
 
 /**
  * The particle field behind the page: one fixed WebGL canvas, decoration only.
- * Visitors who asked for reduced motion or less data never download the
- * renderer, and the page is complete without it.
+ * Visitors who asked for reduced motion or less data, or whose machine can't
+ * draw it, never download the renderer. The page is complete without it.
  */
 export function FieldBackdrop() {
   const host = useRef<HTMLDivElement>(null);
@@ -34,21 +35,23 @@ export function FieldBackdrop() {
       setFieldStatus("off");
     };
 
-    const load = () =>
+    const load = () => {
+      const gl = openContext(canvas);
+      if (!gl) return fail();
       import("@/lib/field/renderer")
         .then(({ startField }) => {
           if (cancelled || !host.current) return;
           host.current.append(canvas);
           const cores = navigator.hardwareConcurrency ?? 4;
-          stop = startField(canvas, {
+          stop = startField(gl, {
             light: window.innerWidth < 768 || cores <= 4,
             still: motionPaused,
-            onLost: fail,
+            onFail: fail,
           });
-          if (stop) setFieldStatus("on");
-          else fail();
+          setFieldStatus("on");
         })
         .catch(fail);
+    };
 
     // after the page is interactive; it's only decoration
     // (Safari has no requestIdleCallback)
