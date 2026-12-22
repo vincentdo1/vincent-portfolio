@@ -1,5 +1,7 @@
-import { ArrowUpRight } from "lucide-react";
-import { FieldRegion } from "@/components/three/field-region";
+import { ExternalLink } from "@/components/external-link";
+import { FieldRegion } from "@/components/field/field-region";
+import { FieldSlot, FieldStage } from "@/components/field/field-slot";
+import { SectionHeading } from "@/components/sections/section-heading";
 import {
   capabilities,
   education,
@@ -8,135 +10,105 @@ import {
   techStack,
 } from "@/lib/content";
 
-/** How I work: capability cards, core stack, education, and off-hours. */
+const label =
+  "font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground";
+
+/** How I work: how, with what, and what else. */
 export function ProfileSection() {
   return (
     <section
       id="profile"
       aria-labelledby="profile-heading"
-      className="relative z-10 scroll-mt-20 px-safe py-16 sm:py-20 border-t border-border/60"
+      className="relative scroll-mt-14 px-safe py-16 sm:py-20"
     >
-      <FieldRegion targetId="profile" shape="globe" />
+      <FieldRegion targetId="profile" shape="knight" />
 
       <div className="mx-auto w-full max-w-7xl">
-        <div className="mb-6">
-          <h2
-            id="profile-heading"
-            className="font-display text-4xl sm:text-5xl uppercase leading-none"
-          >
-            How I work
-          </h2>
+        <div data-field-scope="" className="relative">
+          <div className="lg:w-2/3">
+            <SectionHeading id="profile-heading">How I work</SectionHeading>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-foreground/90 sm:text-xl sm:leading-relaxed">
+              {profile.lead}
+            </p>
+
+            <FieldSlot shape="knight" className="mt-8 h-72 lg:hidden" />
+
+            <ul className="mt-8 lg:mt-10">
+              {capabilities.map((c) => (
+                <li
+                  key={c.code}
+                  className="grid gap-x-8 gap-y-3 border-t border-border py-7 sm:grid-cols-[13rem_minmax(0,1fr)]"
+                  data-reveal
+                >
+                  <h3 className="font-display text-3xl uppercase leading-[0.95]">
+                    {c.title}
+                  </h3>
+                  <div>
+                    <p className="leading-relaxed text-foreground/90">
+                      {c.body}
+                    </p>
+                    <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                      {c.tools.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <FieldStage className="w-1/3" />
         </div>
 
-        <p className="max-w-2xl text-lg sm:text-xl leading-relaxed text-foreground/90">
-          {profile.lead}
-        </p>
-
-        <ul className="mt-10 grid gap-5 sm:grid-cols-2">
-          {capabilities.map((c) => (
-            <li
-              key={c.code}
-              className="flex flex-col border border-border/60 bg-card/80 p-6"
-              data-reveal
-            >
-              <p className="font-mono text-[11px] tracking-[0.25em] text-primary">
-                {c.code}
-              </p>
-              <h3 className="font-display text-2xl uppercase leading-none mt-2">
-                {c.title}
-              </h3>
-              <p className="text-[15px] text-foreground/90 leading-relaxed mt-3">
-                {c.body}
-              </p>
-              <div className="mt-auto pt-5 flex flex-wrap gap-1.5">
-                {c.tools.map((t) => (
-                  <span
-                    key={t}
-                    className="font-mono text-[11px] uppercase tracking-wider px-2 py-1 bg-secondary/60 border border-border text-muted-foreground"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-14" data-reveal>
-          <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground mb-5">
-            Core stack
-          </h3>
-          <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {techStack.map((group) => (
-              <div key={group.label}>
-                <dt className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary mb-2.5">
-                  {group.label}
-                </dt>
-                <dd className="flex flex-wrap gap-1.5">
+        <div className="grid gap-x-10 gap-y-10 border-t border-border pt-10 lg:grid-cols-12">
+          <div className="lg:col-span-8" data-reveal>
+            <h3 className={label}>Core stack</h3>
+            <dl className="mt-5 grid gap-x-8 gap-y-6 xs:grid-cols-2 sm:grid-cols-4">
+              {techStack.map((group) => (
+                <div key={group.label}>
+                  <dt className="text-sm text-primary">{group.label}</dt>
                   {group.items.map((item) => (
-                    <span
-                      key={item}
-                      className="font-mono text-[11px] uppercase tracking-wider px-2 py-1 bg-secondary/50 border border-border/70 text-muted-foreground"
-                    >
+                    <dd key={item} className="mt-1.5 text-sm">
                       {item}
-                    </span>
+                    </dd>
                   ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+                </div>
+              ))}
+            </dl>
+          </div>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-3" data-reveal>
-          <div className="border border-border/60 bg-card/80 p-5">
-            <h3 className="font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
-              Education
-            </h3>
-            <p className="font-display text-xl uppercase mt-1">
+          <div className="lg:col-span-4" data-reveal>
+            <h3 className={label}>Education</h3>
+            <p className="mt-5 font-display text-3xl uppercase leading-none">
               {education.short}
             </p>
-            <p className="font-mono text-xs uppercase tracking-wider text-primary mt-0.5">
-              {education.degree}
-            </p>
-            <p className="font-mono text-[11px] text-muted-foreground mt-2">
+            <p className="mt-2 text-sm">{education.degree}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
               {education.years}
             </p>
           </div>
 
-          <p className="text-sm text-muted-foreground leading-relaxed lg:col-span-1">
+          <p
+            className="max-w-prose text-sm leading-relaxed text-muted-foreground lg:col-span-8"
+            data-reveal
+          >
             {profile.alsoBuilt}{" "}
-            <a
+            <ExternalLink
               href={profile.alsoBuiltHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center min-h-11 py-1 text-primary hover:underline whitespace-nowrap"
+              about="Exploding Chickens"
             >
               Live demo
-              <ArrowUpRight
-                className="inline h-3 w-3 ml-0.5 align-baseline"
-                aria-hidden="true"
-              />
-              <span className="sr-only">
-                for Exploding Chickens (opens in new tab)
-              </span>
-            </a>
+            </ExternalLink>
           </p>
 
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p
+            className="text-sm leading-relaxed text-muted-foreground lg:col-span-4"
+            data-reveal
+          >
             {profile.offClock}{" "}
-            <a
-              href={site.chesscom}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center min-h-11 py-1 text-primary hover:underline whitespace-nowrap"
-            >
+            <ExternalLink href={site.chesscom}>
               chess.com/{site.chesscomHandle}
-              <ArrowUpRight
-                className="inline h-3 w-3 ml-0.5 align-baseline"
-                aria-hidden="true"
-              />
-              <span className="sr-only">(opens in new tab)</span>
-            </a>
+            </ExternalLink>
           </p>
         </div>
       </div>

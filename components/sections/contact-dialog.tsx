@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X, Send, Mail, Loader2, AlertCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { site } from "@/lib/content";
 
 interface ContactDialogProps {
@@ -173,11 +172,7 @@ export function ContactDialog({
           </p>
           <button
             onClick={handleClose}
-            className={cn(
-              "inline-flex items-center gap-2 h-11 px-5 tactical-chip",
-              "bg-primary text-primary-foreground font-mono text-xs",
-              "uppercase tracking-[0.25em] hover:bg-primary/90 transition-colors",
-            )}
+            className="tactical-chip inline-flex h-11 items-center gap-2 bg-primary px-5 font-mono text-xs uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-foreground"
           >
             Close
           </button>
@@ -207,7 +202,7 @@ export function ContactDialog({
                 maxLength={200}
                 autoComplete="name"
                 placeholder="Your name"
-                className="w-full h-11 px-3 bg-background border border-input focus:border-primary text-sm font-mono placeholder:text-muted-foreground/80 transition-colors disabled:opacity-60"
+                className="w-full h-11 px-3 bg-background border border-border-strong focus:border-primary text-sm font-mono placeholder:text-muted-foreground/80 transition-colors disabled:opacity-60"
               />
             </div>
 
@@ -229,7 +224,7 @@ export function ContactDialog({
                 maxLength={320}
                 autoComplete="email"
                 placeholder="you@example.com"
-                className="w-full h-11 px-3 bg-background border border-input focus:border-primary text-sm font-mono placeholder:text-muted-foreground/80 transition-colors disabled:opacity-60"
+                className="w-full h-11 px-3 bg-background border border-border-strong focus:border-primary text-sm font-mono placeholder:text-muted-foreground/80 transition-colors disabled:opacity-60"
               />
             </div>
 
@@ -250,7 +245,7 @@ export function ContactDialog({
                 maxLength={5000}
                 placeholder="Tell me what you're building."
                 rows={5}
-                className="w-full px-3 py-2 bg-background border border-input focus:border-primary text-sm font-mono placeholder:text-muted-foreground/80 transition-colors resize-none disabled:opacity-60"
+                className="w-full px-3 py-2 bg-background border border-border-strong focus:border-primary text-sm font-mono placeholder:text-muted-foreground/80 transition-colors resize-none disabled:opacity-60"
               />
             </div>
 
@@ -301,12 +296,7 @@ export function ContactDialog({
             <button
               type="submit"
               disabled={sending}
-              className={cn(
-                "inline-flex items-center gap-2 h-11 px-5 tactical-chip",
-                "bg-primary text-primary-foreground font-mono text-xs",
-                "uppercase tracking-[0.25em] hover:bg-primary/90 transition-colors",
-                "disabled:opacity-60 disabled:cursor-wait",
-              )}
+              className="tactical-chip inline-flex h-11 items-center gap-2 bg-primary px-5 font-mono text-xs uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-foreground disabled:cursor-wait disabled:opacity-60"
             >
               {sending ? (
                 <>

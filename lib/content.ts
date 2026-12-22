@@ -86,6 +86,54 @@ export const projects: Project[] = [
   },
 ];
 
+/**
+ * The puzzle beside the chess project. tests/chess.test.ts checks that it has
+ * exactly one solution, and that the search finds it.
+ */
+export const puzzle = {
+  fen: "r4r1k/pp4pp/7N/8/2Q5/8/1q3PPP/6K1 w - - 0 1",
+  depth: 2,
+  /** The square the keyboard starts on: the queen. */
+  firstFocus: "c4",
+  title: "White to move, mate in two",
+  boardLabel: "Chess puzzle, White to move and mate in two",
+  prompt:
+    "White is two rooks down for a knight and still wins. Pick a piece to start.",
+  note: "Or let a search find it. This one is plain MCTS with random playouts, running in your browser. The ResNet is in the live demo.",
+  searching: "Searching.",
+  settled: (move: string) => `The search settled on ${move}.`,
+  reply: (move: string, answer: string) =>
+    `${move} ${answer} is forced. Now finish it.`,
+  wrong: (move: string, left: number) =>
+    left === 2
+      ? `${move} lets Black out of it. Try again.`
+      : `${move} isn't mate. Try again.`,
+  solved: (move: string) =>
+    `${move} Smothered mate: the king is boxed in by its own pieces.`,
+} as const;
+
+/**
+ * The route finder beside the airports project. ORD to CPT because its two
+ * answers differ: two flights by way of London, or four that cover less ground.
+ */
+export const finder = {
+  start: { from: "ORD", to: "CPT", mode: "hops" },
+  from: "From",
+  to: "To",
+  swap: "Swap the two airports",
+  placeholder: "Code or city",
+  modeLabel: "What to minimize",
+  modes: { hops: "Fewest flights", distance: "Shortest distance" },
+  result: (flights: number, km: number) =>
+    `${flights} ${flights === 1 ? "flight" : "flights"}, ${km.toLocaleString("en-US")} km.`,
+  effort: (reached: number, total: number, ms: number | null) =>
+    `The search reached ${reached} of ${total} airports${ms === null ? "" : ` in ${ms < 0.1 ? "under 0.1" : ms.toFixed(1)} ms`}.`,
+  none: "No route: nothing flies out of there in this data.",
+  note: "This runs in your browser, on the graph the service is deployed with and with the same two searches. Drag the globe to turn it, or pick an airport on it.",
+  credit: "Routes from OpenFlights, June 2014.",
+  creditHref: "https://openflights.org/data",
+} as const;
+
 export type Experience = {
   company: string;
   role: string;

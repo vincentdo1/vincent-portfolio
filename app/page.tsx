@@ -1,6 +1,6 @@
 import { ArrowUp, Github, Linkedin } from "lucide-react";
 import { TopBar } from "@/components/top-bar";
-import { FieldBackdrop } from "@/components/three/field-backdrop";
+import { FieldBackdrop } from "@/components/field/field-backdrop";
 import { Intro } from "@/components/sections/intro";
 import { FeaturedWork } from "@/components/sections/featured-work";
 import { ExperienceSection } from "@/components/sections/experience";
@@ -47,8 +47,7 @@ export default function Home() {
         Skip to content
       </a>
 
-      {/* the decorative point field, one fixed canvas behind every section */}
-      <FieldBackdrop className="fixed inset-0 z-0 pointer-events-none" />
+      <FieldBackdrop />
 
       <ContactProvider>
         <TopBar />

@@ -1,19 +1,18 @@
 import { FileText, Github, Linkedin, Mail } from "lucide-react";
 import { ContactTrigger } from "@/components/contact/contact-trigger";
+import { NavSpy } from "@/components/nav-spy";
 import { site } from "@/lib/content";
 
 /**
- * The fixed header. Below `xs` (360px) the name shrinks to initials and Résumé
- * goes icon-only so the row fits at 320px. Every control has an aria-label,
- * because a label hidden with `display: none` is hidden from screen readers
- * too.
+ * The fixed header. Labels hidden with `display: none` are hidden from screen
+ * readers too, so every icon-only control carries an aria-label.
  */
 
 const SECTION_LINKS = [
   // Work stays visible at every width, so phones keep one section link
-  { label: "Work", href: "#work", alwaysVisible: true },
-  { label: "Experience", href: "#experience", alwaysVisible: false },
-  { label: "About", href: "#profile", alwaysVisible: false },
+  { label: "Work", id: "work", alwaysVisible: true },
+  { label: "Experience", id: "experience", alwaysVisible: false },
+  { label: "About", id: "profile", alwaysVisible: false },
 ];
 
 const EXTERNAL_LINKS = [
@@ -29,29 +28,28 @@ const EXTERNAL_LINKS = [
 
 export function TopBar() {
   return (
-    <header className="fixed top-0 inset-x-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-safe h-14 flex items-center justify-between gap-2">
+    // px-safe sits outside the max-width box, as it does in every section, so
+    // the header's edges line up with the content below it
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-border/60 bg-background/80 px-safe backdrop-blur-md">
+      <NavSpy ids={SECTION_LINKS.map((l) => l.id)} />
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2">
         <a
           href="#top"
-          aria-label="Vincent Do, back to top"
-          className="inline-flex items-center h-11 font-display text-lg uppercase tracking-wide hover:text-primary transition-colors shrink-0"
+          aria-label={`${site.name}, back to top`}
+          className="inline-flex h-11 shrink-0 items-center font-display text-xl uppercase transition-colors hover:text-primary"
         >
-          {/* full name once there is room for it; initials at 320px */}
-          <span className="hidden xs:inline">Vincent Do</span>
-          <span className="xs:hidden" aria-hidden="true">
-            VD
-          </span>
+          {site.name}
         </a>
 
         <nav
           aria-label="Primary"
-          className="flex items-center gap-0.5 sm:gap-1 min-w-0"
+          className="flex min-w-0 items-center gap-0.5 sm:gap-1"
         >
-          {SECTION_LINKS.map(({ label, href, alwaysVisible }) => (
+          {SECTION_LINKS.map(({ label, id, alwaysVisible }) => (
             <a
-              key={label}
-              href={href}
-              className={`items-center px-2 sm:px-3 h-11 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground transition-colors ${
+              key={id}
+              href={`#${id}`}
+              className={`nav-link h-11 items-center px-2 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground sm:px-3 ${
                 alwaysVisible ? "inline-flex" : "hidden md:inline-flex"
               }`}
             >
@@ -69,18 +67,15 @@ export function TopBar() {
               // one display class only: `hidden` and `inline-flex` are the same
               // Tailwind property group, so listing both leaves the winner up
               // to stylesheet order rather than class order
-              className={`group items-center gap-2 px-2.5 sm:px-3 h-11 border border-transparent hover:border-primary/50 hover:bg-primary/5 transition-colors ${
+              className={`h-11 items-center gap-2 px-2.5 text-muted-foreground transition-colors hover:text-primary sm:px-3 ${
                 alwaysVisible ? "inline-flex" : "hidden sm:inline-flex"
               }`}
             >
-              <Icon
-                className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors"
-                aria-hidden="true"
-              />
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               {/* lg, not md: at md these labels overflow an 844px landscape
                   phone and push Message off the edge */}
               <span
-                className="hidden lg:inline font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground group-hover:text-primary transition-colors"
+                className="hidden font-mono text-xs uppercase tracking-[0.2em] lg:inline"
                 aria-hidden="true"
               >
                 {label}
@@ -90,14 +85,11 @@ export function TopBar() {
 
           {/* "Message", not "Email": this opens an in-page form. */}
           <ContactTrigger
-            aria-label="Send Vincent a message"
-            className="inline-flex items-center gap-2 px-3 h-11 bg-primary text-primary-foreground tactical-chip hover:bg-primary/90 transition-colors shrink-0"
+            aria-label="Message Vincent"
+            className="tactical-chip ml-1 inline-flex h-11 shrink-0 items-center gap-2 bg-primary px-3 text-primary-foreground transition-colors hover:bg-foreground sm:px-4"
           >
             <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-            <span
-              className="font-mono text-xs uppercase tracking-[0.2em]"
-              aria-hidden="true"
-            >
+            <span className="font-mono text-xs uppercase tracking-[0.2em]">
               Message
             </span>
           </ContactTrigger>

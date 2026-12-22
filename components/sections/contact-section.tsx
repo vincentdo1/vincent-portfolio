@@ -1,38 +1,28 @@
 import { FileText, Mail } from "lucide-react";
+import { button } from "@/components/button";
 import { ContactTrigger } from "@/components/contact/contact-trigger";
-import { FieldRegion } from "@/components/three/field-region";
+import { SectionHeading } from "@/components/sections/section-heading";
 import { contact, site } from "@/lib/content";
 
-/**
- * The closing section, a named landmark of its own. It also registers the
- * field's last shape, so the previous one doesn't carry on to the end.
- */
+/** The closing band. The knight from the section above is still in view here. */
 export function ContactSection() {
   return (
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="relative z-10 scroll-mt-20 px-safe py-14 sm:py-16 border-t border-border/60"
+      className="relative scroll-mt-14 border-t border-border px-safe py-14 sm:py-16"
     >
-      <FieldRegion targetId="contact" shape="globe" />
-
-      <div className="mx-auto w-full max-w-7xl flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
         <div>
-          <h2
-            id="contact-heading"
-            className="font-display text-3xl sm:text-4xl uppercase leading-none"
-          >
-            Your move
-          </h2>
-          <p className="mt-3 text-muted-foreground max-w-md">
+          <SectionHeading id="contact-heading">Your move</SectionHeading>
+          <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
             {contact.availability} Based in {site.location}.
             {/* ", open to relocation" is parked, see NOTES.md */}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 shrink-0">
-          {/* the notch is reserved for the single filled primary action */}
-          <ContactTrigger className="inline-flex items-center justify-center gap-2 h-12 px-6 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors tactical-chip font-mono text-[11px] uppercase tracking-[0.25em]">
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <ContactTrigger className={button.primary}>
             <Mail className="h-3.5 w-3.5" aria-hidden="true" />
             Message
           </ContactTrigger>
@@ -40,7 +30,7 @@ export function ContactSection() {
             href={site.resume}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 h-12 px-6 border border-primary/50 text-primary hover:bg-primary/10 transition-colors font-mono text-[11px] uppercase tracking-[0.25em]"
+            className={button.outline}
           >
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             Résumé
