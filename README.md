@@ -3,9 +3,10 @@
 Source for [vmd306.com](https://vmd306.com), Vincent Do's portfolio.
 
 Built with Next.js 16 (App Router), React 19, and Tailwind CSS v4. The point
-field behind the page is three.js through React Three Fiber, and every shape in
-it is generated in code. The contact form sends mail through Resend. The site
-runs on Cloudflare Workers through OpenNext.
+field behind the page is hand-written WebGL2, and every shape in it is
+generated in code. The chess puzzle and the route finder run in the browser.
+The contact form sends mail through Resend. The site runs on Cloudflare
+Workers through OpenNext.
 
 ## Run it
 
@@ -23,19 +24,32 @@ content.
 ```
 app/
   page.tsx                the page and its footer
+  not-found.tsx           the 404 page
   layout.tsx              metadata and fonts
-  api/contact/route.ts    contact form endpoint (validation, rate limit, Resend)
-  opengraph-image.tsx     social preview image
+  api/contact/route.ts    contact form endpoint
 components/
-  sections/               intro, featured work, experience, contact, readout
+  sections/               intro, featured work, experience, contact
   profile/                the "How I work" section
+  work/                   the chess puzzle and the route finder
   contact/                contact dialog provider and triggers
-  three/                  the point field: canvas, shader, eligibility gate
+  field/                  puts the point field on the page
   top-bar.tsx             fixed header
-  scroll-reveal.tsx       fade-in on scroll
 lib/
   content.ts              all copy on the page
-  three/                  shape generators, section-to-shape wiring, device checks
-scripts/verify-ui.mjs     browser checks with Puppeteer
-public/                   résumé, favicon, headers for static files
+  field/                  the point field: shapes, renderer, placement
+  airports/               the route graph and its two searches
+  chess/                  the rules of chess, and a small MCTS
+  contact.ts              what the contact form accepts
+scripts/                  browser checks, the build's content policy, and
+                          the files generated into lib/ and public/
+tests/                    unit tests
+public/                   résumé, icons, pictures, headers for static files
 ```
+
+## Data
+
+The airports and routes come from [OpenFlights](https://openflights.org/data),
+under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+The globe's land is from [Natural Earth](https://www.naturalearthdata.com).
+The display font, Big Shoulders, is under the SIL Open Font License
+([`app/fonts/OFL.txt`](app/fonts/OFL.txt)).
