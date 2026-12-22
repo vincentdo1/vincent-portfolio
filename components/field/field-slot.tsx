@@ -1,9 +1,24 @@
 import type { ShapeKey } from "@/lib/field/order";
 
-/**
- * Where a section wants its shape. The particle field draws there; without
- * the field, a still picture of the shape shows instead.
- */
+/** A picture of a shape, shown only while the field isn't drawing. */
+function Still({ shape }: { shape: ShapeKey }) {
+  return (
+    // A lazy image that isn't displayed never loads, so this costs visitors
+    // with the field nothing.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/field/${shape}.webp`}
+      alt=""
+      width={800}
+      height={800}
+      loading="lazy"
+      decoding="async"
+      className="field-still"
+    />
+  );
+}
+
+/** Where a section wants its shape. The particle field draws there. */
 export function FieldSlot({
   shape,
   className = "",
@@ -13,36 +28,34 @@ export function FieldSlot({
 }) {
   return (
     <div data-field-slot="" aria-hidden="true" className={className}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- hidden unless
-          the field is off, and a lazy image that isn't displayed never loads */}
-      <img
-        src={`/field/${shape}.webp`}
-        alt=""
-        width={720}
-        height={720}
-        loading="lazy"
-        decoding="async"
-        className="field-still"
-      />
+      <Still shape={shape} />
     </div>
   );
 }
 
 /**
- * One place beside a column of sections, on wide screens. It stays put while
- * they scroll past, so their shapes morph into each other where they stand.
- * Goes inside a `data-field-scope` element with the sections.
+ * One place beside a column of text, on wide screens. It stays put while the
+ * text scrolls past, so shapes that share it morph into each other where they
+ * stand. Goes inside a `data-field-scope` element with the sections.
+ *
+ * Pass a shape if the stage has only one. Without the field, that one's
+ * picture shows here; shared stages leave it to each section's own slot.
  */
-export function FieldStage({ className = "" }: { className?: string }) {
+export function FieldStage({
+  shape,
+  className = "",
+}: {
+  shape?: ShapeKey;
+  className?: string;
+}) {
   return (
     <div
       aria-hidden="true"
-      className={`field-stage pointer-events-none absolute inset-y-0 right-0 hidden lg:block ${className}`}
+      className={`pointer-events-none absolute inset-y-0 right-0 hidden lg:block ${className}`}
     >
-      <div
-        data-field-stage=""
-        className="sticky top-[18vh] h-[64vh] max-h-160"
-      />
+      <div data-field-stage="" className="sticky top-[18vh] h-[64vh] max-h-160">
+        {shape && <Still shape={shape} />}
+      </div>
     </div>
   );
 }

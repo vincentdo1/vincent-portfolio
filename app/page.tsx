@@ -1,6 +1,7 @@
 import { ArrowUp, Github, Linkedin } from "lucide-react";
 import { TopBar } from "@/components/top-bar";
 import { FieldBackdrop } from "@/components/field/field-backdrop";
+import { MotionToggle } from "@/components/field/motion-toggle";
 import { Intro } from "@/components/sections/intro";
 import { FeaturedWork } from "@/components/sections/featured-work";
 import { ExperienceSection } from "@/components/sections/experience";
@@ -62,7 +63,7 @@ export default function Home() {
           <ContactSection />
         </main>
 
-        <footer className="relative z-10 border-t border-border/60 py-8 px-safe">
+        <footer className="relative z-10 border-t border-border/60 px-safe py-5">
           {/* DOM order matches visual order, so Tab follows what you see; no
               `order-first` or `flex-col-reverse` here */}
           <div className="mx-auto max-w-7xl flex flex-col sm:flex-row-reverse items-center justify-between gap-4">
@@ -70,6 +71,7 @@ export default function Home() {
               aria-label="Footer"
               className="flex flex-wrap items-center justify-center gap-1"
             >
+              <MotionToggle className="inline-flex h-11 items-center gap-2 px-4 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-primary" />
               <a
                 href="#top"
                 className="inline-flex items-center gap-2 h-11 px-4 border border-border-strong hover:border-primary hover:text-primary text-muted-foreground transition-colors font-mono text-[11px] uppercase tracking-[0.2em]"

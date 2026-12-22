@@ -1,38 +1,20 @@
 #!/usr/bin/env node
 /**
- * Browser checks for the page: layout, clipping, focus, and fallbacks, which
- * static checks can't catch.
+ * Browser checks for the page: layout, clipping, focus, demos, and fallbacks,
+ * which static checks can't catch.
  *
  *   npm run dev                 # or `npm start` against a prod build
- *   npm run verify:ui
+ *   npm run verify:ui           # all of it
+ *   npm run verify:ui -- demos 390x844    # only sections with these in the name
  *
- * Chrome resolution, in order: $CHROME_PATH, then Chrome or Chrome for Testing
- * in /Applications, then /usr/bin. A Chrome installed into ./chrome with
- * `npx @puppeteer/browsers install chrome@stable` needs $CHROME_PATH.
- *
- * Target URL defaults to http://localhost:3002 and honours $URL.
+ * It takes a few minutes, so running two or three slices at once helps.
+ * Chrome comes from scripts/chrome.mjs. The target defaults to
+ * http://localhost:3002 and honours $URL.
  */
-import { existsSync } from "node:fs";
-import puppeteer from "puppeteer-core";
+import sharp from "sharp";
+import { launchChrome } from "./chrome.mjs";
 
 const URL = process.env.URL ?? "http://localhost:3002/";
-
-const CANDIDATES = [
-  process.env.CHROME_PATH,
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-].filter(Boolean);
-
-const CHROME = CANDIDATES.find((p) => existsSync(p));
-if (!CHROME) {
-  console.error(
-    "No Chrome found. Set CHROME_PATH, or run:\n" +
-      "  npx @puppeteer/browsers install chrome@stable",
-  );
-  process.exit(2);
-}
 
 const SIZES = [
   [320, 568],
@@ -54,16 +36,14 @@ const ok = (n, c, extra = "") => {
   }
 };
 
-const browser = await puppeteer.launch({
-  executablePath: CHROME,
-  headless: "shell",
-  args: [
-    "--no-sandbox",
-    "--enable-unsafe-swiftshader",
-    "--use-gl=angle",
-    "--use-angle=swiftshader",
-  ],
-});
+const only = process.argv.slice(2).map((name) => name.toLowerCase());
+async function section(name, run) {
+  if (only.length && !only.some((o) => name.toLowerCase().includes(o))) return;
+  console.log(`\n${name}`);
+  await run();
+}
+
+const browser = await launchChrome();
 
 async function fresh({ js = true, reduced = false, noWebgl = false } = {}) {
   const page = await browser.newPage();
@@ -85,12 +65,23 @@ async function fresh({ js = true, reduced = false, noWebgl = false } = {}) {
   return page;
 }
 const text = (p) => p.evaluate(() => document.body.innerText);
+/** The project buttons: a live demo and the source for each of the two. */
+const projectLinks = (p) =>
+  p.evaluate(() =>
+    [...document.querySelectorAll("#work article a[href^='http']")]
+      .filter((a) => /live demo|source/i.test(a.textContent))
+      .map((a) => ({
+        href: a.href,
+        label: a.textContent.trim().slice(0, 12),
+        w: Math.round(a.getBoundingClientRect().width),
+        hh: Math.round(a.getBoundingClientRect().height),
+      })),
+  );
 // browser Find is case-insensitive, and these headings are uppercased by CSS
 const has = (t, term) => t.toLowerCase().includes(term.toLowerCase());
 
 // ── Navigation and scanning ───────────────────────────────────────────────
-console.log("\nNAVIGATION AND SCANNING");
-{
+await section("NAVIGATION AND SCANNING", async () => {
   const p = await fresh();
   const t = await text(p);
 
@@ -143,13 +134,11 @@ console.log("\nNAVIGATION AND SCANNING");
   );
 
   // every project link is in the DOM at rest, at the top of the page
-  const links = await p.evaluate(() =>
-    [...document.querySelectorAll("#work a[href^='http']")].map((a) => a.href),
-  );
+  const links = await projectLinks(p);
   ok(
     "all 4 project links present at rest",
     links.length === 4,
-    links.join(","),
+    links.map((l) => l.href).join(","),
   );
 
   ok(
@@ -170,17 +159,16 @@ console.log("\nNAVIGATION AND SCANNING");
   );
 
   ok(
-    "page is far shorter than the old 630vh sequence",
+    "page stays short",
     (await p.evaluate(() => document.documentElement.scrollHeight)) < 5200,
     `height=${await p.evaluate(() => document.documentElement.scrollHeight)}`,
   );
   ok("exactly one canvas", (await p.$$("canvas")).length === 1);
   await p.close();
-}
+});
 
 // ── Keyboard and focus ────────────────────────────────────────────────────
-console.log("\nKEYBOARD AND FOCUS");
-{
+await section("KEYBOARD AND FOCUS", async () => {
   const p = await fresh();
 
   // skip link actually moves focus into main
@@ -235,11 +223,10 @@ console.log("\nKEYBOARD AND FOCUS");
     }),
   );
   await p.close();
-}
+});
 
 // ── Fallbacks ─────────────────────────────────────────────────────────────
-console.log("\nNO JS");
-{
+await section("NO JS", async () => {
   const p = await fresh({ js: false });
   const t = await text(p);
   ok("no canvas", (await p.$$("canvas")).length === 0);
@@ -253,9 +240,7 @@ console.log("\nNO JS");
     ok(`"${term}" in server HTML`, has(t, term));
   ok(
     "all 4 project links in server HTML",
-    (await p.evaluate(
-      () => document.querySelectorAll("#work a[href^='http']").length,
-    )) === 4,
+    (await projectLinks(p)).length === 4,
   );
   ok(
     "résumé + mailto work without JS",
@@ -272,10 +257,9 @@ console.log("\nNO JS");
     (await p.evaluate(() => document.documentElement.scrollHeight)) < 5200,
   );
   await p.close();
-}
+});
 
-console.log("\nNO WEBGL");
-{
+await section("NO WEBGL", async () => {
   const p = await fresh({ noWebgl: true });
   const t = await text(p);
   ok("no canvas mounted", (await p.$$("canvas")).length === 0);
@@ -286,10 +270,9 @@ console.log("\nNO WEBGL");
     (await p.evaluate(() => document.documentElement.scrollHeight)) < 5200,
   );
   await p.close();
-}
+});
 
-console.log("\nREDUCED MOTION");
-{
+await section("REDUCED MOTION", async () => {
   const p = await fresh({ reduced: true });
   const t = await text(p);
   ok("no canvas at all", (await p.$$("canvas")).length === 0);
@@ -300,12 +283,42 @@ console.log("\nREDUCED MOTION");
       () => !document.documentElement.classList.contains("reveal-ready"),
     ),
   );
+  ok(
+    "pictures stand in for the shapes",
+    await p.evaluate(async () => {
+      const stills = [...document.querySelectorAll("img.field-still")].filter(
+        (img) => img.offsetWidth > 0,
+      );
+      for (const img of stills) {
+        img.scrollIntoView();
+        await img.decode();
+      }
+      return stills.length >= 7 && stills.every((img) => img.naturalWidth > 0);
+    }),
+  );
+  await p.evaluate(() =>
+    document.getElementById("airport-routing").scrollIntoView(),
+  );
+  ok(
+    "the route finder draws its own globe",
+    await p
+      .waitForSelector("#airport-routing svg circle", { timeout: 5000 })
+      .then(() => true)
+      .catch(() => false),
+  );
+  ok(
+    "no pause button when nothing moves",
+    await p.evaluate(() =>
+      [...document.querySelectorAll(".field-control")].every(
+        (el) => el.offsetWidth === 0,
+      ),
+    ),
+  );
   await p.close();
-}
+});
 
 // ── Contact ───────────────────────────────────────────────────────────────
-console.log("\nCONTACT");
-{
+await section("CONTACT", async () => {
   const p = await fresh();
   await new Promise((r) => setTimeout(r, 2500)); // idle prefetch
 
@@ -345,11 +358,10 @@ console.log("\nCONTACT");
     ),
   );
   await p.close();
-}
+});
 
 // ── Real Tab order, not programmatic focus ────────────────────────────────
-console.log("\nREAL TAB ORDER");
-{
+await section("REAL TAB ORDER", async () => {
   const p = await fresh();
   const seen = [];
   await p.evaluate(() => document.body.focus());
@@ -397,11 +409,10 @@ console.log("\nREAL TAB ORDER");
       .size === 2,
   );
   await p.close();
-}
+});
 
 // ── Cold contact click: the mailto must survive an unready dialog ─────────
-console.log("\nCOLD CONTACT CLICK");
-{
+await section("COLD CONTACT CLICK", async () => {
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900 });
   await page.goto(URL, { waitUntil: "domcontentloaded" });
@@ -430,11 +441,10 @@ console.log("\nCOLD CONTACT CLICK");
     String(prevented),
   );
   await page.close();
-}
+});
 
 // ── Contrast of real rendered colours ─────────────────────────────────────
-console.log("\nCONTRAST");
-{
+await section("CONTRAST", async () => {
   const p = await fresh();
   const results = await p.evaluate(() => {
     // Chrome returns computed colours in the authored space — lab(), oklch()
@@ -499,38 +509,163 @@ console.log("\nCONTRAST");
     results.outlinedBorder >= 3.0,
   );
   await p.close();
-}
+});
 
-// ── Field registration contract ──────────────────────────────────────────
-// The rendered shape can't be checked: without preserveDrawingBuffer,
-// toDataURL returns a blank buffer. These check the registration targets the
-// field depends on instead (see lib/three/field.ts).
-console.log("\nFIELD REGISTRATION CONTRACT");
-{
+// ── The particle field ───────────────────────────────────────────────────
+/** Which section calls for each shape. */
+const SHAPES = {
+  scatter: "intro",
+  brain: "chess-engine",
+  globe: "airport-routing",
+  chip: "northrop-grumman",
+  rocket: "boeing",
+  handset: "expedia-group",
+  dna: "uw-madison",
+  knight: "profile",
+};
+await section("PARTICLE FIELD", async () => {
   const p = await fresh();
-  ok("canvas is present", (await p.$$("canvas")).length === 1);
-  for (const sel of ["#work", "#experience", "#profile", "#contact"])
-    ok(`${sel} exists as a registration target`, (await p.$(sel)) !== null);
   ok(
-    "sections after Experience have their own targets (no shape persistence)",
-    (await p.$("#profile")) !== null && (await p.$("#contact")) !== null,
+    "the field is drawing",
+    (await p.evaluate(() => document.documentElement.dataset.field)) === "on",
   );
   ok(
-    "project cards are inside #work, not siblings competing with it",
-    await p.evaluate(() => {
-      const work = document.getElementById("work");
-      return (
-        work.contains(document.getElementById("chess-engine")) &&
-        work.contains(document.getElementById("airport-routing"))
-      );
-    }),
+    "no two shapes' sections share a vertical band",
+    await p.evaluate((ids) => {
+      const boxes = ids
+        .map((id) => document.getElementById(id).getBoundingClientRect())
+        .sort((a, b) => a.top - b.top);
+      return boxes.every((b, i) => i === 0 || b.top >= boxes[i - 1].bottom - 1);
+    }, Object.values(SHAPES)),
   );
+
+  // Look at the canvas alone. A screenshot sees it; toDataURL reads back blank.
+  await p.addStyleTag({
+    content:
+      "html { scroll-behavior: auto !important; }" +
+      "body * { visibility: hidden !important; }" +
+      "canvas { visibility: visible !important; }",
+  });
+  for (const [shape, id] of Object.entries(SHAPES)) {
+    const slot = await p.evaluate((sectionId) => {
+      const el = document.getElementById(sectionId);
+      el.scrollIntoView({ block: "center" });
+      const scope = el.closest("[data-field-scope]") ?? el;
+      const stage = scope.querySelector("[data-field-stage]");
+      const place = stage?.offsetWidth
+        ? stage
+        : el.querySelector("[data-field-slot]");
+      const box = place.getBoundingClientRect();
+      const left = Math.max(0, Math.round(box.left));
+      const top = Math.max(0, Math.round(box.top));
+      return {
+        left,
+        top,
+        width: Math.min(innerWidth, Math.round(box.right)) - left,
+        height: Math.min(innerHeight, Math.round(box.bottom)) - top,
+      };
+    }, id);
+    await new Promise((r) => setTimeout(r, 1800));
+    const green = await sharp(await p.screenshot())
+      .extract(slot)
+      .extractChannel("green")
+      .raw()
+      .toBuffer();
+    const lit = green.filter((v) => v > 60).length / green.length;
+    ok(`${shape} is drawn in its place`, lit > 0.01, `lit=${lit.toFixed(4)}`);
+  }
   await p.close();
-}
+});
+
+// ── The two demos ─────────────────────────────────────────────────────────
+await section("DEMOS", async () => {
+  const p = await fresh();
+  const status = (id) =>
+    p.evaluate(
+      (sectionId) =>
+        document
+          .getElementById(sectionId)
+          .querySelector("[role='status']")
+          .textContent.replace(/\s+/g, " ")
+          .trim(),
+      id,
+    );
+  const until = async (id, wanted, ms) => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      if (wanted.test(await status(id))) return true;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  };
+  const press = (name) =>
+    p.evaluate((label) => {
+      const buttons = document.querySelectorAll("#chess-engine button");
+      [...buttons]
+        .find((b) => b.textContent.toLowerCase().includes(label))
+        .click();
+    }, name);
+
+  // squares are numbered 16 to a rank: Qc4-g8, and once it's taken, Nh6-f7
+  await p.click("[data-square='50']");
+  await p.click("[data-square='118']");
+  await new Promise((r) => setTimeout(r, 1500));
+  await p.click("[data-square='87']");
+  await p.click("[data-square='101']");
+  ok(
+    "the puzzle can be solved by hand",
+    await until("chess-engine", /mate/i, 3000),
+    await status("chess-engine"),
+  );
+  await press("reset");
+  await new Promise((r) => setTimeout(r, 400));
+  await press("run search");
+  ok(
+    "the search solves the puzzle",
+    await until("chess-engine", /Nf7#/, 30_000),
+    await status("chess-engine"),
+  );
+
+  ok(
+    "the route finder opens on ORD to CPT by way of London",
+    /ORD.*LHR.*CPT.*2 flights, 16,016 km/.test(await status("airport-routing")),
+    await status("airport-routing"),
+  );
+  await p.evaluate(() =>
+    document.querySelector("#airport-routing input[value='distance']").click(),
+  );
+  ok(
+    "shortest distance finds the four-flight route",
+    await until("airport-routing", /YUL.*4 flights, 14,898 km/, 5000),
+    await status("airport-routing"),
+  );
+  const [, to] = await p.$$("#airport-routing input[list]");
+  await to.click();
+  await to.type("tokyo");
+  await p.keyboard.press("Enter");
+  ok(
+    "a city's name works as well as a code",
+    await until("airport-routing", /ORD.*NRT.*1 flight, /, 5000),
+    await status("airport-routing"),
+  );
+
+  const motionLabel = () =>
+    p.evaluate(() =>
+      document.querySelector("footer .field-control").textContent.trim(),
+    );
+  await p.click("footer .field-control");
+  await p.reload({ waitUntil: "networkidle0" });
+  ok(
+    "a paused field stays paused on the next visit",
+    (await motionLabel()) === "Play motion",
+  );
+  await p.click("footer .field-control");
+  ok("and can be started again", (await motionLabel()) === "Pause motion");
+  await p.close();
+});
 
 // ── Console errors and failed requests ────────────────────────────────────
-console.log("\nRUNTIME CLEANLINESS");
-{
+await section("RUNTIME CLEANLINESS", async () => {
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900 });
   const errors = [];
@@ -551,199 +686,189 @@ console.log("\nRUNTIME CLEANLINESS");
   ok("no console errors", errors.length === 0, errors.join(" | "));
   ok("no failed requests", failed.length === 0, failed.join(" | "));
   await page.close();
-}
+});
 
 // ── Responsive matrix ─────────────────────────────────────────────────────
-console.log("\nRESPONSIVE MATRIX");
-for (const [w, h] of SIZES) {
-  console.log(`\n${w}x${h}`);
-  const p = await browser.newPage();
-  await p.setViewport({ width: w, height: h });
-  await p.goto(URL, { waitUntil: "networkidle0" });
-  await new Promise((r) => setTimeout(r, 1800));
+for (const [w, h] of SIZES)
+  await section(`RESPONSIVE ${w}x${h}`, async () => {
+    const p = await browser.newPage();
+    await p.setViewport({ width: w, height: h });
+    await p.goto(URL, { waitUntil: "networkidle0" });
+    await new Promise((r) => setTimeout(r, 1800));
 
-  const H = await p.evaluate(() => document.documentElement.scrollHeight);
+    const H = await p.evaluate(() => document.documentElement.scrollHeight);
 
-  // 1. no horizontal overflow anywhere down the page
-  let overflow = null;
-  for (let y = 0; y < H; y += Math.round(h * 0.6)) {
-    await p.evaluate((yy) => window.scrollTo(0, yy), y);
-    await new Promise((r) => setTimeout(r, 90));
-    const bad = await p.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    // 1. no horizontal overflow anywhere down the page
+    let overflow = null;
+    for (let y = 0; y < H; y += Math.round(h * 0.6)) {
+      await p.evaluate((yy) => window.scrollTo(0, yy), y);
+      await new Promise((r) => setTimeout(r, 90));
+      const bad = await p.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
+      );
+      if (bad) overflow = y;
+    }
+    ok("no horizontal overflow", overflow === null, `at y=${overflow}`);
+
+    // 2. header actions all inside the viewport
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await new Promise((r) => setTimeout(r, 150));
+    const clipped = await p.evaluate(() => {
+      const bad = [];
+      for (const el of document.querySelectorAll("header a, header button")) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0) continue;
+        if (r.right > window.innerWidth + 0.5 || r.left < -0.5)
+          bad.push((el.textContent || el.ariaLabel || "?").trim().slice(0, 18));
+      }
+      return bad;
+    });
+    ok("no clipped header action", clipped.length === 0, clipped.join(","));
+
+    // 3. fixed header never covers a section heading after an anchor jump
+    const covered = [];
+    for (const id of ["work", "experience", "profile", "contact"]) {
+      await p.evaluate((i) => {
+        location.hash = "";
+        location.hash = i;
+      }, id);
+      await new Promise((r) => setTimeout(r, 350));
+      const bad = await p.evaluate((i) => {
+        const sec = document.getElementById(i);
+        const hd = sec.querySelector("h2") || sec;
+        const r = hd.getBoundingClientRect();
+        const headerH = document
+          .querySelector("header")
+          .getBoundingClientRect().bottom;
+        return r.top < headerH - 1;
+      }, id);
+      if (bad) covered.push(id);
+    }
+    ok(
+      "header covers no heading after anchor jump",
+      covered.length === 0,
+      covered.join(","),
     );
-    if (bad) overflow = y;
-  }
-  ok("no horizontal overflow", overflow === null, `at y=${overflow}`);
 
-  // 2. header actions all inside the viewport
-  await p.evaluate(() => window.scrollTo(0, 0));
-  await new Promise((r) => setTimeout(r, 150));
-  const clipped = await p.evaluate(() => {
-    const bad = [];
-    for (const el of document.querySelectorAll("header a, header button")) {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0) continue;
-      if (r.right > window.innerWidth + 0.5 || r.left < -0.5)
-        bad.push((el.textContent || el.ariaLabel || "?").trim().slice(0, 18));
-    }
-    return bad;
-  });
-  ok("no clipped header action", clipped.length === 0, clipped.join(","));
+    // 4. every project CTA reachable and non-zero sized
+    const ctas = await projectLinks(p);
+    ok("all 4 project CTAs present", ctas.length === 4, JSON.stringify(ctas));
+    ok(
+      "project CTAs >=44px tall",
+      ctas.every((c) => c.hh >= 44),
+      JSON.stringify(ctas.filter((c) => c.hh < 44)),
+    );
 
-  // 3. fixed header never covers a section heading after an anchor jump
-  const covered = [];
-  for (const id of ["work", "experience", "profile", "contact"]) {
-    await p.evaluate((i) => {
-      location.hash = "";
-      location.hash = i;
-    }, id);
-    await new Promise((r) => setTimeout(r, 350));
-    const bad = await p.evaluate((i) => {
-      const sec = document.getElementById(i);
-      const hd = sec.querySelector("h2") || sec;
-      const r = hd.getBoundingClientRect();
-      const headerH = document
-        .querySelector("header")
-        .getBoundingClientRect().bottom;
-      return r.top < headerH - 1;
-    }, id);
-    if (bad) covered.push(id);
-  }
-  ok(
-    "header covers no heading after anchor jump",
-    covered.length === 0,
-    covered.join(","),
-  );
-
-  // 4. every project CTA reachable and non-zero sized
-  const ctas = await p.evaluate(() => {
-    const out = [];
-    for (const a of document.querySelectorAll("#work a[href^='http']")) {
-      const r = a.getBoundingClientRect();
-      out.push({
-        label: a.textContent.trim().slice(0, 12),
-        w: Math.round(r.width),
-        hh: Math.round(r.height),
-      });
-    }
-    return out;
-  });
-  ok("all 4 project CTAs present", ctas.length === 4, JSON.stringify(ctas));
-  ok(
-    "project CTAs >=44px tall",
-    ctas.every((c) => c.hh >= 44),
-    JSON.stringify(ctas.filter((c) => c.hh < 44)),
-  );
-
-  // 5. readout cells do not collide (3 equal columns, no overlap)
-  const collide = await p.evaluate(() => {
-    const bad = [];
-    for (const dl of document.querySelectorAll("dl[class*='grid']")) {
-      const cells = [...dl.children];
-      const boxes = cells.map((c) => c.getBoundingClientRect());
-      for (let i = 1; i < boxes.length; i++)
-        if (
-          boxes[i].left < boxes[i - 1].right - 1 &&
-          boxes[i].top < boxes[i - 1].bottom - 1
-        )
-          bad.push("cells overlap");
-      // BOTH dt and dd must stay inside their own cell. Checking only dd was
-      // how a real 320px failure got through: the labels were the overflow.
-      for (const c of cells) {
-        const box = c.getBoundingClientRect();
-        for (const kid of c.querySelectorAll("dt,dd")) {
-          const k = kid.getBoundingClientRect();
-          if (k.right > box.right + 1 || k.left < box.left - 1)
-            bad.push(
-              `${kid.tagName} "${kid.textContent.trim().slice(0, 14)}" spills`,
-            );
-          // scrollWidth beats getBoundingClientRect for text clipped by the box
-          if (kid.scrollWidth > Math.ceil(k.width) + 1)
-            bad.push(
-              `${kid.tagName} "${kid.textContent.trim().slice(0, 14)}" clipped`,
-            );
+    // 5. readout cells do not collide (3 equal columns, no overlap)
+    const collide = await p.evaluate(() => {
+      const bad = [];
+      for (const dl of document.querySelectorAll("dl[class*='grid']")) {
+        const cells = [...dl.children];
+        const boxes = cells.map((c) => c.getBoundingClientRect());
+        for (let i = 1; i < boxes.length; i++)
+          if (
+            boxes[i].left < boxes[i - 1].right - 1 &&
+            boxes[i].top < boxes[i - 1].bottom - 1
+          )
+            bad.push("cells overlap");
+        // BOTH dt and dd must stay inside their own cell. Checking only dd was
+        // how a real 320px failure got through: the labels were the overflow.
+        for (const c of cells) {
+          const box = c.getBoundingClientRect();
+          for (const kid of c.querySelectorAll("dt,dd")) {
+            const k = kid.getBoundingClientRect();
+            if (k.right > box.right + 1 || k.left < box.left - 1)
+              bad.push(
+                `${kid.tagName} "${kid.textContent.trim().slice(0, 14)}" spills`,
+              );
+            // scrollWidth beats getBoundingClientRect for text clipped by the box
+            if (kid.scrollWidth > Math.ceil(k.width) + 1)
+              bad.push(
+                `${kid.tagName} "${kid.textContent.trim().slice(0, 14)}" clipped`,
+              );
+          }
         }
       }
-    }
-    return bad;
-  });
-  ok(
-    "readout labels and values stay inside their cells",
-    collide.length === 0,
-    collide.slice(0, 4).join(" | "),
-  );
+      return bad;
+    });
+    ok(
+      "readout labels and values stay inside their cells",
+      collide.length === 0,
+      collide.slice(0, 4).join(" | "),
+    );
 
-  // 6. nothing pinned/sticky hides content on a short viewport
-  const stuck = await p.evaluate(() => {
-    const bad = [];
-    for (const el of document.querySelectorAll("main *")) {
-      const s = getComputedStyle(el);
-      if (s.position === "sticky" || s.position === "fixed") {
-        if (el.getBoundingClientRect().height > window.innerHeight * 0.9)
-          bad.push(el.tagName + "." + String(el.className).slice(0, 30));
+    // 6. nothing pinned/sticky hides content on a short viewport
+    const stuck = await p.evaluate(() => {
+      const bad = [];
+      for (const el of document.querySelectorAll("main *")) {
+        const s = getComputedStyle(el);
+        if (s.position === "sticky" || s.position === "fixed") {
+          if (el.getBoundingClientRect().height > window.innerHeight * 0.9)
+            bad.push(el.tagName + "." + String(el.className).slice(0, 30));
+        }
+        // .sr-only is a 1px clipped box by design — that is how it hides text
+        // from sighted users while keeping it for screen readers
+        if (
+          s.overflow === "hidden" &&
+          !el.classList.contains("sr-only") &&
+          el.scrollHeight > el.clientHeight + 2
+        )
+          bad.push(
+            "clipped:" + el.tagName + "." + String(el.className).slice(0, 30),
+          );
       }
-      // .sr-only is a 1px clipped box by design — that is how it hides text
-      // from sighted users while keeping it for screen readers
-      if (
-        s.overflow === "hidden" &&
-        !el.classList.contains("sr-only") &&
-        el.scrollHeight > el.clientHeight + 2
-      )
-        bad.push(
-          "clipped:" + el.tagName + "." + String(el.className).slice(0, 30),
+      return bad;
+    });
+    ok(
+      "no pinned/clipping block hides content",
+      stuck.length === 0,
+      stuck.join(" | "),
+    );
+
+    // 7. contact dialog actions reachable
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await new Promise((r) => setTimeout(r, 2400)); // let the idle prefetch land
+    await p.evaluate(() => {
+      const b = [...document.querySelectorAll("header a")].find((x) =>
+        /message/i.test(x.textContent),
+      );
+      b?.click();
+    });
+    await new Promise((r) => setTimeout(r, 700));
+    const dlg = await p.evaluate(() => {
+      const d = document.querySelector("dialog");
+      if (!d || !d.open) return null;
+      const r = d.getBoundingClientRect();
+      const send = [...d.querySelectorAll("button")].find((b) =>
+        /send/i.test(b.textContent),
+      );
+      const mailto = d.querySelector("a[href^='mailto:']");
+      const inView = (el) => {
+        if (!el) return false;
+        // reachable = inside the dialog's own scrollable box
+        const er = el.getBoundingClientRect();
+        return (
+          er.height > 0 && er.top >= r.top - 1 && er.bottom <= r.bottom + 1
         );
+      };
+      // scroll the dialog to the bottom, then re-check
+      d.scrollTop = d.scrollHeight;
+      return {
+        fitsViewport: r.height <= window.innerHeight + 1,
+        scrollable: d.scrollHeight > d.clientHeight,
+        sendReachable: inView(send) || d.scrollHeight > d.clientHeight,
+        mailtoPresent: !!mailto,
+      };
+    });
+    ok("contact dialog opened", dlg !== null);
+    if (dlg) {
+      ok("dialog fits the viewport", dlg.fitsViewport, JSON.stringify(dlg));
+      ok("send reachable", dlg.sendReachable);
+      ok("direct-email fallback present", dlg.mailtoPresent);
     }
-    return bad;
-  });
-  ok(
-    "no pinned/clipping block hides content",
-    stuck.length === 0,
-    stuck.join(" | "),
-  );
 
-  // 7. contact dialog actions reachable
-  await p.evaluate(() => window.scrollTo(0, 0));
-  await new Promise((r) => setTimeout(r, 2400)); // let the idle prefetch land
-  await p.evaluate(() => {
-    const b = [...document.querySelectorAll("header a")].find((x) =>
-      /message/i.test(x.textContent),
-    );
-    b?.click();
+    await p.close();
   });
-  await new Promise((r) => setTimeout(r, 700));
-  const dlg = await p.evaluate(() => {
-    const d = document.querySelector("dialog");
-    if (!d || !d.open) return null;
-    const r = d.getBoundingClientRect();
-    const send = [...d.querySelectorAll("button")].find((b) =>
-      /send/i.test(b.textContent),
-    );
-    const mailto = d.querySelector("a[href^='mailto:']");
-    const inView = (el) => {
-      if (!el) return false;
-      // reachable = inside the dialog's own scrollable box
-      const er = el.getBoundingClientRect();
-      return er.height > 0 && er.top >= r.top - 1 && er.bottom <= r.bottom + 1;
-    };
-    // scroll the dialog to the bottom, then re-check
-    d.scrollTop = d.scrollHeight;
-    return {
-      fitsViewport: r.height <= window.innerHeight + 1,
-      scrollable: d.scrollHeight > d.clientHeight,
-      sendReachable: inView(send) || d.scrollHeight > d.clientHeight,
-      mailtoPresent: !!mailto,
-    };
-  });
-  ok("contact dialog opened", dlg !== null);
-  if (dlg) {
-    ok("dialog fits the viewport", dlg.fitsViewport, JSON.stringify(dlg));
-    ok("send reachable", dlg.sendReachable);
-    ok("direct-email fallback present", dlg.mailtoPresent);
-  }
-
-  await p.close();
-}
 
 console.log(
   `\n${pass}/${pass + fail} checks passed` + (fail ? ` — ${fail} FAILED` : ""),

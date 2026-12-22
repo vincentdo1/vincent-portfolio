@@ -21,7 +21,7 @@
 /resume.pdf
   Cache-Control: public, max-age=3600, must-revalidate
 
-# Project media reuses stable filenames (replaced in place), so it must not be
-# cached as immutable either.
-/projects/*
+# Pictures of the particle shapes reuse stable filenames (replaced in place),
+# so they must not be cached as immutable either.
+/field/*
   Cache-Control: public, max-age=86400

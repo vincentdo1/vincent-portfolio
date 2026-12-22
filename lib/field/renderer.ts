@@ -49,7 +49,7 @@ const STYLES: Record<ShapeKey, Style> = {
     size: 1.3,
   },
   brain: {
-    fit: [1.75, 1.5],
+    fit: [1.86, 1.6],
     pitch: 0.14,
     yaw: 1.25,
     roll: 0,

@@ -16,11 +16,11 @@ function Role({ role, shape }: { role: Experience; shape: ShapeKey }) {
     <article
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="scroll-mt-20 border-t border-border py-10 lg:grid lg:grid-cols-12 lg:gap-x-10"
+      className="grid scroll-mt-20 gap-x-8 border-t border-border py-6 sm:grid-cols-[minmax(0,1fr)_14rem] lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-10"
     >
       <FieldRegion targetId={id} shape={shape} />
 
-      <p className="font-mono text-xs uppercase leading-relaxed tracking-[0.14em] text-muted-foreground lg:col-span-2 lg:pt-2">
+      <p className="font-mono text-xs uppercase leading-relaxed tracking-[0.14em] text-muted-foreground lg:col-span-2 lg:pt-1.5">
         <span className={role.current ? "text-signal" : "text-foreground"}>
           {role.period}
         </span>
@@ -28,7 +28,10 @@ function Role({ role, shape }: { role: Experience; shape: ShapeKey }) {
         <span className="lg:block">{role.location}</span>
       </p>
 
-      <div className="mt-4 lg:col-span-6 lg:mt-0" data-reveal>
+      <div
+        className="mt-4 lg:col-span-6 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:mt-0"
+        data-reveal
+      >
         <h3
           id={`${id}-heading`}
           className="font-display text-4xl uppercase leading-[0.9] sm:text-5xl"
@@ -49,18 +52,24 @@ function Role({ role, shape }: { role: Experience; shape: ShapeKey }) {
         )}
         {/* a citation, so a quiet inline link and not a button */}
         {role.link && (
-          <p className="mt-1 text-sm">
+          <p className="text-sm">
             <ExternalLink href={role.link.href} about={role.company}>
               {role.link.label}
             </ExternalLink>
           </p>
         )}
-        <Readout items={role.readout} className="mt-6 max-w-md" />
       </div>
+
+      {/* under the dates on wide screens, where that column has the room */}
+      <Readout
+        items={role.readout}
+        stacked
+        className="mt-6 max-w-md lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:mt-5"
+      />
 
       <FieldSlot
         shape={shape}
-        className="mt-8 h-64 lg:col-span-4 lg:mt-0 lg:h-auto lg:min-h-64"
+        className="mt-6 h-56 sm:col-start-2 sm:row-span-3 sm:row-start-1 sm:mt-0 sm:h-full lg:col-span-4 lg:col-start-9 lg:row-span-2"
       />
     </article>
   );
@@ -71,12 +80,12 @@ export function ExperienceSection() {
     <section
       id="experience"
       aria-labelledby="experience-heading"
-      className="relative scroll-mt-14 px-safe py-16 sm:py-20"
+      className="relative scroll-mt-14 px-safe pt-12 pb-8"
     >
       <div className="mx-auto w-full max-w-7xl">
         <SectionHeading id="experience-heading">Experience</SectionHeading>
 
-        <div data-field-scope="" className="relative mt-10">
+        <div data-field-scope="" className="relative mt-8">
           <ol>
             {experiences.map((e, i) => (
               <li key={e.company}>
