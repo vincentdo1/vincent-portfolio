@@ -1,87 +1,115 @@
-"use client";
-
-import { ArrowUpRight } from "lucide-react";
+import type { ReactNode } from "react";
+import { button } from "@/components/button";
+import { ExternalLink } from "@/components/external-link";
+import { FieldRegion } from "@/components/field/field-region";
 import { Readout } from "@/components/sections/readout";
-import { useFieldSection } from "@/lib/three/use-field-section";
-import { projects, type Project } from "@/lib/content";
+import { SectionHeading } from "@/components/sections/section-heading";
+import { ChessPuzzle } from "@/components/work/chess-puzzle";
+import { RouteFinder, type Answer } from "@/components/work/route-finder";
+import {
+  airportIndex,
+  airports as graph,
+  findRoute,
+} from "@/lib/airports/graph";
+import { finder, projects, type Project } from "@/lib/content";
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCopy({
+  project,
+  className,
+  children,
+}: {
+  project: Project;
+  className: string;
+  children?: ReactNode;
+}) {
   return (
-    <article
-      id={project.id}
-      // scroll-mt clears the fixed header when linked to directly
-      className="scroll-mt-20 flex flex-col border border-border/60 bg-card/80 p-6 sm:p-7"
-      aria-labelledby={`${project.id}-heading`}
-      data-reveal
-    >
-      <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">
+    <div className={className} data-reveal>
+      <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">
         {project.kicker}
       </p>
       <h3
         id={`${project.id}-heading`}
-        className="font-display text-3xl sm:text-4xl uppercase leading-none mt-2"
+        className="mt-3 font-display text-5xl uppercase leading-[0.9] sm:text-6xl"
       >
         {project.name}
       </h3>
-
-      <p className="text-[15px] sm:text-base text-foreground/90 leading-relaxed mt-4">
+      <p className="mt-5 max-w-xl leading-relaxed text-foreground/90 sm:text-lg sm:leading-relaxed">
         {project.body}
       </p>
-
-      <Readout items={project.readout} className="mt-6" />
-
-      {/* mt-auto so the action rows line up across cards of unequal copy */}
-      <div className="mt-auto pt-6 flex flex-wrap gap-2">
+      <Readout items={project.readout} className="mt-7 max-w-xl" />
+      <div className="mt-7 flex flex-wrap gap-2">
         {project.links.map((l, i) => (
-          <a
+          <ExternalLink
             key={l.label}
             href={l.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex items-center gap-2 h-11 px-5 font-mono text-xs uppercase tracking-[0.2em] transition-colors ${
-              i === 0
-                ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                : "border border-border-strong text-muted-foreground hover:border-primary hover:text-primary"
-            }`}
+            about={project.name}
+            className={i === 0 ? button.primary : button.outline}
           >
             {l.label}
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="sr-only">
-              for {project.name} (opens in new tab)
-            </span>
-          </a>
+          </ExternalLink>
         ))}
       </div>
-    </article>
+      {children}
+    </div>
   );
 }
 
-export function FeaturedWork() {
-  // one shape for the section: the cards share a row on desktop (see field.ts)
-  const ref = useFieldSection<HTMLElement>("brain");
+const [chess, airports] = projects;
 
+/** The route finder's opening answer, worked out when the page is built. */
+function firstAnswer(): Answer {
+  const { from, to, mode } = finder.start;
+  const { path, km, reached } = findRoute(
+    airportIndex(from),
+    airportIndex(to),
+    mode,
+  );
+  return {
+    stops: path.map((i) => ({ code: graph[i].code, city: graph[i].city })),
+    km,
+    reached: reached.length,
+    total: graph.length,
+    ms: null,
+  };
+}
+
+export function FeaturedWork() {
   return (
     <section
-      ref={ref}
       id="work"
       aria-labelledby="work-heading"
-      className="relative scroll-mt-20 px-safe py-16 sm:py-20 border-t border-border/60"
+      className="relative scroll-mt-14 px-safe py-16 sm:py-20"
     >
       <div className="mx-auto w-full max-w-7xl">
-        <div className="mb-8">
-          <h2
-            id="work-heading"
-            className="font-display text-4xl sm:text-5xl uppercase leading-none"
-          >
-            Featured work
-          </h2>
-        </div>
+        <SectionHeading id="work-heading">Featured work</SectionHeading>
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          {projects.map((p) => (
-            <ProjectCard key={p.id} project={p} />
-          ))}
-        </div>
+        <article
+          id={chess.id}
+          aria-labelledby={`${chess.id}-heading`}
+          // scroll-mt clears the fixed header when linked to directly
+          className="mt-12 grid scroll-mt-20 items-center gap-10 lg:grid-cols-12"
+        >
+          <FieldRegion targetId={chess.id} shape="brain" />
+          <ProjectCopy project={chess} className="lg:col-span-5" />
+          <div className="lg:col-span-7">
+            <ChessPuzzle />
+          </div>
+        </article>
+
+        <article
+          id={airports.id}
+          aria-labelledby={`${airports.id}-heading`}
+          className="mt-20 grid scroll-mt-20 items-center gap-10 lg:mt-24 lg:grid-cols-12"
+        >
+          <FieldRegion targetId={airports.id} shape="globe" />
+          <ProjectCopy
+            project={airports}
+            className="lg:col-span-5 lg:col-start-8"
+          />
+          <div className="lg:col-span-7 lg:row-start-1">
+            <RouteFinder initial={firstAnswer()} />
+          </div>
+        </article>
       </div>
     </section>
   );

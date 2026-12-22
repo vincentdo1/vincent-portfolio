@@ -1,49 +1,34 @@
-import { cn } from "@/lib/utils";
 import type { Readout as ReadoutItem } from "@/lib/content";
 
-/**
- * Columns per item count. Literal class names so Tailwind generates them; a
- * count with no entry falls back to three.
- */
+/** Columns per item count. Literal class names, so Tailwind generates them. */
 const COLUMNS: Record<number, string> = {
   2: "xs:grid-cols-2",
   3: "xs:grid-cols-3",
 };
 
-/**
- * The label/value readout on the intro, projects, and roles: an equal-column
- * `<dl>` grid, so cells keep the same width whatever their content.
- */
+/** The label and value pairs under the intro, the projects, and the roles. */
 export function Readout({
   items,
-  className,
+  className = "",
 }: {
   items: readonly ReadoutItem[];
   className?: string;
 }) {
   return (
     <dl
-      className={cn(
-        // One column below `xs` (360px): at 320px three columns are too
-        // narrow for labels like THROUGHPUT. gap-px over the border-coloured
-        // background draws the dividers, so the column count must match the
-        // item count (an empty column renders as a solid block).
-        "grid grid-cols-1 gap-px border border-border/60 bg-border/60",
-        COLUMNS[items.length] ?? "xs:grid-cols-3",
-        className,
-      )}
+      // one column below `xs` (360px), where three are too narrow for a label
+      // like THROUGHPUT
+      className={`grid grid-cols-1 gap-y-3 ${COLUMNS[items.length] ?? "xs:grid-cols-3"} ${className}`}
     >
       {items.map((r) => (
         <div
           key={r.label}
-          className="bg-background px-3 py-2.5 sm:px-4 sm:py-3 flex items-baseline justify-between gap-3 xs:block"
+          className="flex min-w-0 items-baseline justify-between gap-3 border-l border-border-strong pl-3 xs:block sm:pl-4"
         >
-          {/* tighter tracking in the three-column layout buys back the width
-              the labels need; the stacked layout has room for the full 0.16em */}
-          <dt className="font-mono text-[11px] uppercase tracking-[0.16em] xs:tracking-[0.08em] sm:tracking-[0.14em] text-muted-foreground">
+          <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
             {r.label}
           </dt>
-          <dd className="font-display text-base sm:text-lg uppercase text-primary leading-tight xs:mt-1 text-right xs:text-left">
+          <dd className="font-display text-xl uppercase leading-none text-primary xs:mt-1.5 sm:text-2xl">
             {r.value}
           </dd>
         </div>

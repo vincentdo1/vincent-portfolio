@@ -1,104 +1,51 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
-  --font-sans: "Space Grotesk", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --font-display-family: var(--font-bebas-neue);
-  --font-display-weight: 400;
-  --font-display-tracking: 0.02em;
-  --font-body-family: var(--font-sans);
-  --font-body-weight: 400;
-  --font-body-tracking: var(--tracking-normal);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-space-grotesk), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
+  --color-signal: var(--signal);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
   --m: --spacing(4);
   --safe-area-left: max(var(--m), env(safe-area-inset-left));
   --safe-area-right: max(var(--m), env(safe-area-inset-right));
-  /* below this the header drops to initials and an icon-only Résumé, so the
-     Message action fits on a 320px phone */
+  /* below this the header's Résumé link goes icon-only and readouts stack */
   --breakpoint-xs: 360px;
-  /* the point field's phosphor greens, shared with the shader uniforms in
-     components/three/morph-field.tsx so the 3D and the UI cannot drift apart */
-  --color-field: #3fae44;
-  --color-field-hot: #7cff6b;
 }
 
+/* One theme. The page is designed for dark and has no light mode. */
 :root {
-  /* light mode kept functional, but design is tuned for dark */
-  --primary: oklch(0.55 0.22 145);
-  --primary-foreground: oklch(0.98 0 0);
-  --radius: 0;
-  --background: oklch(0.98 0 0);
-  --foreground: oklch(0.1 0.01 145);
-  --card: oklch(0.96 0.005 145);
-  --card-foreground: oklch(0.1 0.01 145);
-  --popover: oklch(0.98 0 0);
-  --popover-foreground: oklch(0.1 0.01 145);
-  --secondary: oklch(0.92 0.01 145);
-  --secondary-foreground: oklch(0.1 0.01 145);
-  --muted: oklch(0.92 0.01 145);
-  --muted-foreground: oklch(0.45 0.01 145);
-  --accent: oklch(0.92 0.01 145);
-  --accent-foreground: oklch(0.55 0.22 145);
-  --destructive: oklch(0.6 0.22 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.88 0.01 145);
-  --border-strong: oklch(0.62 0.02 145);
-  --input: oklch(0.62 0.02 145);
-  --ring: oklch(0.55 0.22 145);
-}
+  color-scheme: dark;
 
-.dark {
-  /* near-black with green bias, phosphor-green accent */
-  --primary: oklch(0.85 0.24 142);
-  --primary-foreground: oklch(0.08 0.02 145);
-  --background: oklch(0.08 0.015 145);
+  /* near-black with a green bias, phosphor-green accent */
+  --background: oklch(0.14 0.012 155);
   --foreground: oklch(0.96 0.01 145);
-  --card: oklch(0.12 0.018 145);
-  --card-foreground: oklch(0.96 0.01 145);
-  --popover: oklch(0.12 0.018 145);
-  --popover-foreground: oklch(0.96 0.01 145);
-  --secondary: oklch(0.18 0.02 145);
-  --secondary-foreground: oklch(0.96 0.01 145);
-  --muted: oklch(0.16 0.018 145);
-  --muted-foreground: oklch(0.68 0.02 145);
-  --accent: oklch(0.22 0.025 145);
-  --accent-foreground: oklch(0.85 0.24 142);
-  --destructive: oklch(0.65 0.22 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  /* Decorative card and chip edges. Deliberately low contrast: these outline
-     nothing operable, so 1.4.11 does not apply and a brighter value would
-     turn every card into a lit box. */
-  --border: oklch(0.22 0.025 145);
-  /* Boundaries of things you can actually operate — inputs and outlined
-     buttons. Measured 3.21:1 against --background; 0.22 measured 1.21:1. */
-  --border-strong: oklch(0.48 0.025 145);
-  --input: oklch(0.48 0.025 145);
-  --ring: oklch(0.85 0.24 142);
+  --card: oklch(0.175 0.016 152);
+  --primary: oklch(0.86 0.225 143);
+  --primary-foreground: oklch(0.14 0.03 145);
+  /* Amber, for the one thing that is active inside a visual: a route, a best
+     move, the current job. Never for ordinary links or buttons. */
+  --signal: oklch(0.83 0.155 78);
+  --muted-foreground: oklch(0.7 0.02 148);
+  --destructive: oklch(0.7 0.19 25);
+  /* Decorative edges, deliberately low contrast: they outline nothing you can
+     operate, so WCAG 1.4.11 does not apply. */
+  --border: oklch(0.29 0.02 150);
+  /* Edges of things you can operate, at least 3:1 against --background. */
+  --border-strong: oklch(0.52 0.025 148);
+
+  /* The particle field's colours, read by lib/field/renderer.ts. Hex because
+     the renderer parses them. The last one is --signal. */
+  --field: #3fae44;
+  --field-hot: #7cff6b;
+  --field-signal: #feb93b;
 }
 
 @media (width >= theme("screens.lg")) {
@@ -109,7 +56,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
 
   body {
@@ -117,19 +64,17 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Focus treatment: visible, ≥3:1, and inset on clip-path shapes so the
-     ring is never clipped away. */
   :focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 3px;
   }
 
+  /* inset on the notched button, so its clip-path can't cut the ring away */
   .tactical-chip:focus-visible {
     outline-offset: -4px;
   }
 
-  /* On primary-filled controls a primary outline would vanish into the
-     fill; use the fill's text color instead. */
+  /* a green ring would vanish into a green fill */
   .bg-primary:focus-visible {
     outline-color: var(--primary-foreground);
   }
@@ -141,15 +86,9 @@
 }
 
 @utility font-display {
-  font-family: var(--font-display-family);
-  font-weight: var(--font-display-weight);
-  letter-spacing: var(--font-display-tracking);
-}
-
-@utility font-body {
-  font-family: var(--font-body-family);
-  font-weight: var(--font-body-weight);
-  letter-spacing: var(--font-body-tracking);
+  font-family: var(--font-big-shoulders), sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.005em;
 }
 
 /* Skip-to-content link: first focusable element on the page */
@@ -176,6 +115,55 @@
 /* Notched button: a single cut at the top-right corner */
 @utility tactical-chip {
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+
+/* The section you're reading, underlined in the header (see nav-spy.tsx) */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.75rem 0.5rem;
+  height: 2px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease-out;
+}
+
+.nav-link[aria-current] {
+  color: var(--foreground);
+}
+
+.nav-link[aria-current]::after {
+  transform: none;
+}
+
+/* Still pictures of the field's shapes, for visitors without the field:
+   reduced motion, data saving, no WebGL, or no JavaScript. FieldBackdrop sets
+   data-field on <html>. */
+.field-still {
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+[data-field="off"] .field-still {
+  display: block;
+}
+
+/* each section shows its own picture, so nothing goes on the shared stage */
+[data-field="off"] .field-stage {
+  display: none;
+}
+
+@media (scripting: none) {
+  .field-still {
+    display: block;
+  }
 }
 
 /* Scroll reveal: content is visible by default and only hidden once the

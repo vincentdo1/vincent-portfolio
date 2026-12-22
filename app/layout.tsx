@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono, Bebas_Neue } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -14,10 +15,13 @@ const jetBrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const bebasNeue = Bebas_Neue({
-  variable: "--font-bebas-neue",
-  subsets: ["latin"],
-  weight: ["400"],
+// Big Shoulders at weight 800 and optical size 72, the display cut. It's a
+// local file because next/font/google can't pin the optical size without
+// downloading the whole variable font (58 KB instead of 14).
+const bigShoulders = localFont({
+  src: "./fonts/big-shoulders-800.woff2",
+  variable: "--font-big-shoulders",
+  weight: "800",
   display: "swap",
 });
 
@@ -47,18 +51,26 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  colorScheme: "dark",
+  // matches --background in globals.css
+  themeColor: "#060b07",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="scroll-smooth dark">
-      <body
-        className={`font-body antialiased ${spaceGrotesk.variable} ${jetBrainsMono.variable} ${bebasNeue.variable}`}
-      >
-        {children}
-      </body>
+    // The font variables go on <html>, not <body>: globals.css reads them from
+    // :root, and a variable set further down the tree is undefined there.
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`scroll-smooth ${spaceGrotesk.variable} ${jetBrainsMono.variable} ${bigShoulders.variable}`}
+    >
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }
