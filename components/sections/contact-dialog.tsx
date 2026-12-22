@@ -19,7 +19,7 @@ export function ContactDialog({
   onMounted,
 }: ContactDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  // ref_id is the honeypot; see TRAP_FIELD in the API route
+  // ref_id is the honeypot; see TRAP_FIELD in lib/contact.ts
   const [form, setForm] = useState({
     name: "",
     email: "",

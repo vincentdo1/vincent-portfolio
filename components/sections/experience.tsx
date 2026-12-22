@@ -16,7 +16,7 @@ function Role({ role, shape }: { role: Experience; shape: ShapeKey }) {
     <article
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="group grid scroll-mt-20 print:block gap-x-8 border-t border-border py-6 sm:grid-cols-[minmax(0,1fr)_14rem] lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-10"
+      className="group grid scroll-mt-20 gap-x-8 border-t border-border py-6 sm:grid-cols-[minmax(0,1fr)_14rem] lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-10 print:block"
     >
       <FieldRegion targetId={id} shape={shape} />
 

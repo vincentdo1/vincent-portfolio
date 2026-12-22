@@ -121,7 +121,7 @@ async function send(name: string, email: string, message: string) {
       Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
       "Content-Type": "application/json",
       // Workers send none by default, and Resend turns such requests away
-      "User-Agent": "vincent-portfolio",
+      "User-Agent": "portfolio-contact-form",
     },
     body: JSON.stringify({
       from:
