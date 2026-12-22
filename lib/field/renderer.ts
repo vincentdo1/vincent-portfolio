@@ -364,32 +364,23 @@ export type FieldOptions = {
   light: boolean;
   /** Hold ambient motion still. Scrolling still morphs the field. */
   still: () => boolean;
-  /** The GPU went away; the page should stop relying on the field. */
-  onLost: () => void;
+  /** The GPU went away, or can't run the shaders. The page has to do without. */
+  onFail: () => void;
 };
 
-/** Starts the field on a canvas. Returns null without WebGL2, or a way to stop. */
+/** Starts the field on its canvas, and returns a way to stop it. */
 export function startField(
-  canvas: HTMLCanvasElement,
+  gl: WebGL2RenderingContext,
   options: FieldOptions,
-): (() => void) | null {
-  const context = canvas.getContext("webgl2", {
-    alpha: true,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    powerPreference: "low-power",
-    // a software renderer would make scrolling worse, so take none instead
-    failIfMajorPerformanceCaveat: true,
-  });
-  if (!context) return null;
-  const gl: WebGL2RenderingContext = context;
-
+): () => void {
+  const canvas = gl.canvas as HTMLCanvasElement;
   const points = options.light ? POINTS.light : POINTS.full;
   const shown = { points, ratio: options.light ? 2 : 1.75 };
 
   const field = compile(gl, FIELD_VERTEX, FIELD_FRAGMENT);
   const trail = compile(gl, TRAIL_VERTEX, FIELD_FRAGMENT);
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  let ready = false;
   const cool = hexColor("--field");
   const hot = hexColor("--field-hot");
   const signal = hexColor("--field-signal");
@@ -594,6 +585,19 @@ export function startField(
 
   function tick(now: number) {
     frame = 0;
+    if (!ready) {
+      // Compiling can take a while on some drivers. Asking whether it's done
+      // doesn't hold up the page. Using the result early would.
+      const programs = [field.program, trail.program];
+      const has = (what: number) =>
+        programs.every((program) => gl.getProgramParameter(program, what));
+      if (parallel && !has(parallel.COMPLETION_STATUS_KHR)) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      if (!has(gl.LINK_STATUS)) return options.onFail();
+      ready = true;
+    }
     const seconds = Math.min(0.1, (now - last) / 1000);
     govern((now - last) / 1000);
     last = now;
@@ -783,7 +787,7 @@ export function startField(
   }
   function onLost(event: Event) {
     event.preventDefault();
-    options.onLost();
+    options.onFail();
   }
 
   window.addEventListener("scroll", wake, { passive: true });

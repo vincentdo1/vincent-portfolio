@@ -30,6 +30,18 @@
   }
 }
 
+/* The particle field isn't there: reduced motion, data saving, no WebGL, or no
+   JavaScript. CSS can tell for two of those. For the others, FieldBackdrop sets
+   data-field on <html>. */
+@custom-variant no-field {
+  [data-field="off"] & {
+    @slot;
+  }
+  @media (scripting: none), (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+}
+
 /* One theme. The page is designed for dark and has no light mode. */
 :root {
   color-scheme: dark;
@@ -156,9 +168,9 @@
   transform: none;
 }
 
-/* Still pictures of the field's shapes, for visitors without the field:
-   reduced motion, data saving, no WebGL, or no JavaScript. FieldBackdrop sets
-   data-field on <html>. */
+/* Still pictures of the field's shapes, for visitors without the field. They
+   have a black background, which `screen` makes see-through. That needs a
+   solid colour behind them, so <main> gets one. */
 @layer base {
   [data-field-slot] {
     position: relative;
@@ -175,6 +187,18 @@
   object-fit: contain;
   /* the pictures are 1.25 slots wide, see scripts/render-stills.mjs */
   scale: 1.25;
+  mix-blend-mode: screen;
+  animation: field-still 0.8s ease-out;
+
+  @variant no-field {
+    display: block;
+  }
+}
+
+@keyframes field-still {
+  from {
+    opacity: 0;
+  }
 }
 
 /* the opening stars fill their space instead of fitting in it */
@@ -183,21 +207,23 @@
   mask-image: linear-gradient(#000 70%, transparent);
 }
 
-[data-field="off"] .field-still {
-  display: block;
+main {
+  @variant no-field {
+    background: var(--background);
+  }
+}
+
+/* A stage is sticky, and a blend can't reach out of a sticky element. So the
+   stage blends too. */
+[data-field-stage] {
+  @variant no-field {
+    mix-blend-mode: screen;
+  }
 }
 
 /* no field, so no motion to pause */
-[data-field="off"] .field-control {
-  display: none;
-}
-
-@media (scripting: none) {
-  .field-still {
-    display: block;
-  }
-
-  .field-control {
+.field-control {
+  @variant no-field {
     display: none;
   }
 }

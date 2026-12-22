@@ -13,6 +13,7 @@
  */
 import sharp from "sharp";
 import { launchChrome } from "./chrome.mjs";
+import { SECTIONS } from "./sections.mjs";
 
 const URL = process.env.URL ?? "http://localhost:3002/";
 
@@ -46,8 +47,11 @@ async function section(name, run) {
 const browser = await launchChrome();
 
 const blocked = new Set();
-async function fresh({ js = true, reduced = false, noWebgl = false } = {}) {
-  const page = await browser.newPage();
+async function fresh({ js = true, reduced = false, webgl = "yes" } = {}) {
+  const page =
+    webgl === "emulated"
+      ? await browser.defaultBrowserContext().newPage() // see chrome.mjs
+      : await browser.newPage();
   page.on("console", (m) => {
     if (m.text().includes("Content Security Policy")) blocked.add(m.text());
   });
@@ -57,7 +61,7 @@ async function fresh({ js = true, reduced = false, noWebgl = false } = {}) {
     await page.emulateMediaFeatures([
       { name: "prefers-reduced-motion", value: "reduce" },
     ]);
-  if (noWebgl)
+  if (webgl === "none")
     await page.evaluateOnNewDocument(() => {
       const orig = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (t, ...r) {
@@ -264,7 +268,15 @@ await section("NO JS", async () => {
 });
 
 await section("NO WEBGL", async () => {
-  const p = await fresh({ noWebgl: true });
+  const emulated = await fresh({ webgl: "emulated" });
+  ok(
+    "WebGL emulated on the CPU counts as none",
+    (await emulated.evaluate(() => document.documentElement.dataset.field)) ===
+      "off",
+  );
+  await emulated.close();
+
+  const p = await fresh({ webgl: "none" });
   const t = await text(p);
   ok("no canvas mounted", (await p.$$("canvas")).length === 0);
   for (const term of ["Neural network", "Airports routing", "Boeing"])
@@ -300,6 +312,35 @@ await section("REDUCED MOTION", async () => {
       return stills.length >= 7 && stills.every((img) => img.naturalWidth > 0);
     }),
   );
+
+  // They overlap the copy and each other, and should only ever add light.
+  await p.addStyleTag({
+    content:
+      "html { scroll-behavior: auto !important; }" +
+      ".bare .field-still { visibility: hidden; }",
+  });
+  const covering = [];
+  for (const [shape, id] of Object.entries(SECTIONS)) {
+    await p.evaluate(
+      (id) => document.getElementById(id).scrollIntoView({ block: "center" }),
+      id,
+    );
+    await new Promise((r) => setTimeout(r, 300)); // the header's highlight
+    const shots = [];
+    for (const hide of [false, true]) {
+      await p.evaluate(
+        (hide) => document.documentElement.classList.toggle("bare", hide),
+        hide,
+      );
+      const png = await p.screenshot();
+      shots.push(await sharp(png).extractChannel("green").raw().toBuffer());
+    }
+    const [shown, bare] = shots;
+    const darker = bare.filter((v, i) => v - shown[i] > 8).length;
+    // a few edges come out differently where Chrome joins its tiles
+    if (darker > 500) covering.push(`${shape} (${darker} px)`);
+  }
+  ok("and cover nothing", covering.length === 0, covering.join(", "));
   await p.evaluate(() =>
     document.getElementById("airport-routing").scrollIntoView(),
   );
@@ -551,17 +592,6 @@ await section("CONTRAST", async () => {
 });
 
 // ── The particle field ───────────────────────────────────────────────────
-/** Which section calls for each shape. */
-const SHAPES = {
-  scatter: "intro",
-  brain: "chess-engine",
-  globe: "airport-routing",
-  chip: "northrop-grumman",
-  rocket: "boeing",
-  handset: "expedia-group",
-  dna: "uw-madison",
-  knight: "profile",
-};
 await section("PARTICLE FIELD", async () => {
   const p = await fresh();
   ok(
@@ -575,7 +605,7 @@ await section("PARTICLE FIELD", async () => {
         .map((id) => document.getElementById(id).getBoundingClientRect())
         .sort((a, b) => a.top - b.top);
       return boxes.every((b, i) => i === 0 || b.top >= boxes[i - 1].bottom - 1);
-    }, Object.values(SHAPES)),
+    }, Object.values(SECTIONS)),
   );
 
   // Look at the canvas alone. A screenshot sees it; toDataURL reads back blank.
@@ -585,7 +615,7 @@ await section("PARTICLE FIELD", async () => {
       "body * { visibility: hidden !important; }" +
       "canvas { visibility: visible !important; }",
   });
-  for (const [shape, id] of Object.entries(SHAPES)) {
+  for (const [shape, id] of Object.entries(SECTIONS)) {
     const slot = await p.evaluate((sectionId) => {
       const el = document.getElementById(sectionId);
       el.scrollIntoView({ block: "center" });
@@ -684,11 +714,17 @@ await section("DEMOS", async () => {
   );
   const [, to] = await p.$$("#airport-routing input[list]");
   await to.click();
-  await to.type("tokyo");
+  await to.type("los angeles");
   await p.keyboard.press("Enter");
   ok(
-    "a city's name works as well as a code",
-    await until("airport-routing", /ORD.*NRT.*1 flight, /, 5000),
+    "a city's name works, though LOS is Lagos",
+    await until("airport-routing", /ORD.*LAX.*1 flight, /, 5000),
+    await status("airport-routing"),
+  );
+  await to.type("hnd");
+  ok(
+    "a whole code needs no Enter",
+    await until("airport-routing", /ORD.*HND/, 5000),
     await status("airport-routing"),
   );
 

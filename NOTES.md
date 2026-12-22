@@ -1,8 +1,9 @@
 # Notes
 
 Working notes for this repo: what the page may claim, what's parked, how the
-less obvious parts work, and how to check and deploy it. Notes from earlier versions are in git history, for
-example `git show ff0f33c:V3_IMPLEMENTATION_NOTES.md`.
+less obvious parts work, and how to check and deploy it. Notes from earlier
+versions are in git history, for example
+`git show ff0f33c:V3_IMPLEMENTATION_NOTES.md`.
 
 ## Content rules
 
@@ -84,9 +85,13 @@ Wording:
 - To add or swap a shape: write it in `lib/field/shapes.ts`, put its name in
   `lib/field/order.ts` where it falls on the page, give it a style in
   `renderer.ts`, and render its picture with `scripts/render-stills.mjs`.
-- It draws fewer points when frames are slow, comes to rest after 20 seconds
-  without input, and never loads for visitors who asked for reduced motion or
-  less data. They get the pictures in `public/field/` and working demos.
+- It draws fewer points when frames are slow, and comes to rest after 20
+  seconds without input.
+- It never loads for visitors who asked for reduced motion or less data, or
+  whose WebGL would run on the CPU. They get the pictures in `public/field/`
+  and working demos. Headless Chrome without a GPU is one of them, so a
+  Lighthouse score there is for the page with pictures. The scripts here get
+  the field anyway, see `scripts/chrome.mjs`.
 - The pause button is there for WCAG 2.2.2, which wants a way to stop anything
   that moves by itself for more than five seconds.
 
