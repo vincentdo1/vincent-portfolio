@@ -440,6 +440,15 @@ await section("CONTACT API", async () => {
   }
 });
 
+// ── Chess API: it knows the puzzle's two positions and nothing else ───────
+await section("CHESS API", async () => {
+  const status = async (query, init) =>
+    (await fetch(new globalThis.URL(`/api/chess${query}`, URL), init)).status;
+  for (const query of ["", "?left=0", "?left=3", "?left=x", "?fen=8/8/8/8 w"])
+    ok(`refuses "${query}"`, (await status(query)) === 400);
+  ok("only answers GET", (await status("?left=2", { method: "POST" })) === 405);
+});
+
 // ── Real Tab order, not programmatic focus ────────────────────────────────
 await section("REAL TAB ORDER", async () => {
   const p = await fresh();
@@ -651,8 +660,30 @@ await section("PARTICLE FIELD", async () => {
 });
 
 // ── The two demos ─────────────────────────────────────────────────────────
+/** Stands in for the ResNet: by moves left, what it answers. */
+const RESNET = {
+  2: { move: "c4g8", simulations: 64, seconds: 1.9 },
+  1: { move: "h6f7", simulations: 64, seconds: 0.4 },
+};
+for (const move of Object.values(RESNET))
+  move.visits = [
+    { move: move.move, visits: 50 },
+    { move: "h2h3", visits: 14 },
+  ];
+
 await section("DEMOS", async () => {
   const p = await fresh();
+  let answering = true;
+  await p.setRequestInterception(true);
+  p.on("request", (req) => {
+    const { pathname, searchParams } = new globalThis.URL(req.url());
+    if (pathname !== "/api/chess") return req.continue();
+    if (!answering) return req.respond({ status: 204 });
+    return req.respond({
+      contentType: "application/json",
+      body: JSON.stringify(RESNET[searchParams.get("left")]),
+    });
+  });
   const status = (id) =>
     p.evaluate(
       (sectionId) =>
@@ -690,13 +721,46 @@ await section("DEMOS", async () => {
     await until("chess-engine", /mate/i, 3000),
     await status("chess-engine"),
   );
+  /** Who the page says answered, and how many bars it drew for them. */
+  const answered = () =>
+    p.evaluate(() => {
+      const line = document.querySelector("#chess-engine [role='status'] ~ p");
+      const bars = document.querySelectorAll("#chess-engine tbody tr").length;
+      return `${line.textContent.trim()}, ${bars} bars`;
+    });
   await press("reset");
   await new Promise((r) => setTimeout(r, 400));
-  await press("run search");
+  await press("ask the resnet");
+  await until("chess-engine", /The ResNet plays Qg8\+/, 3000);
   ok(
-    "the search solves the puzzle",
+    "the ResNet's move is shown with its name and counts",
+    (await answered()) === "ResNet: 64 simulations in 1.9 s, 2 bars",
+    await answered(),
+  );
+  ok(
+    "and solves the puzzle",
+    await until("chess-engine", /Nf7#/, 8000),
+    await status("chess-engine"),
+  );
+
+  // answers are kept for the visit, so this needs a new one
+  answering = false;
+  await p.reload({ waitUntil: "networkidle0" });
+  await press("ask the resnet");
+  ok(
+    "without an answer, the browser's own search takes over",
+    await until("chess-engine", /isn't answering/, 3000),
+    await status("chess-engine"),
+  );
+  ok(
+    "solves the puzzle too",
     await until("chess-engine", /Nf7#/, 30_000),
     await status("chess-engine"),
+  );
+  ok(
+    "and gets the credit",
+    /^Browser search: [\d,]+ random playouts/.test(await answered()),
+    await answered(),
   );
 
   ok(

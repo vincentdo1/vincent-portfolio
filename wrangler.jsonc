@@ -26,14 +26,19 @@
     },
   ],
 
-  // Messages per client per minute, counted across a Cloudflare location and
-  // read in app/api/contact/route.ts. The namespace id is any number that no
-  // other Worker on the account uses.
+  // Uses per client per minute, counted across a Cloudflare location and read
+  // in lib/limit.ts: messages sent, and questions that reach the chess server.
+  // The namespace ids are any numbers that no other Worker on the account uses.
   "ratelimits": [
     {
       "name": "CONTACT_LIMIT",
       "namespace_id": "3061",
       "simple": { "limit": 5, "period": 60 },
+    },
+    {
+      "name": "CHESS_LIMIT",
+      "namespace_id": "3062",
+      "simple": { "limit": 10, "period": 60 },
     },
   ],
 

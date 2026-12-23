@@ -1,21 +1,13 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import disposableDomains from "disposable-email-domains/index.json?raw";
+import { clientKey } from "@/lib/client-key";
 import {
   acceptsMail,
   checkMessage,
-  clientKey,
   isDisposable,
   type DnsReply,
 } from "@/lib/contact";
 import { site } from "@/lib/content";
-
-declare global {
-  interface CloudflareEnv {
-    CONTACT_LIMIT?: {
-      limit(options: { key: string }): Promise<{ success: boolean }>;
-    };
-  }
-}
+import { isUsedUp } from "@/lib/limit";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const DNS_TIMEOUT_MS = 1500;
@@ -83,13 +75,7 @@ async function isOverLimit(req: Request): Promise<boolean> {
     recent.delete(oldest);
   }
 
-  try {
-    const limiter = getCloudflareContext().env.CONTACT_LIMIT;
-    return limiter ? !(await limiter.limit({ key })).success : false;
-  } catch {
-    // no bindings under `next dev` and `next start`
-    return false;
-  }
+  return isUsedUp("CONTACT_LIMIT", key);
 }
 
 async function lookup(

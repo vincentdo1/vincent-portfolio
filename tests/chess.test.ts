@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createSearch } from "../lib/chess/mcts.ts";
+import { POSITIONS, readAnswer } from "../lib/chess/resnet.ts";
 import { puzzle } from "../lib/content.ts";
 import {
   forcesMate,
@@ -86,6 +87,78 @@ test("the search finds both moves of the puzzle", () => {
       position = play(position, legalMoves(position)[0] ?? 0);
     }
   }
+});
+
+test("the ResNet is asked about the two positions White can face", () => {
+  const start = parseFen(puzzle.fen);
+  const [first] = legalMoves(start).filter((m) => forcesMate(start, m, 2));
+  const after = play(start, first);
+  assert.deepEqual(parseFen(POSITIONS[2]), start);
+  assert.deepEqual(parseFen(POSITIONS[1]), play(after, legalMoves(after)[0]));
+});
+
+// as backend/app.py in the playable-chess-AI repo writes it
+const reply = {
+  move: "c4g8",
+  player: "magnus",
+  method: "mcts",
+  mcts_simulations: 64,
+  mcts_elapsed: 1.8731,
+  mcts_visits: [
+    { move: "h2h3", visits: 7 },
+    { move: "c4g8", visits: 49 },
+  ],
+};
+
+test("the ResNet's answer is cut down to what the page shows", () => {
+  assert.deepEqual(readAnswer(reply, 2), {
+    move: "c4g8",
+    simulations: 64,
+    seconds: 1.8731,
+    visits: [
+      { move: "c4g8", visits: 49 },
+      { move: "h2h3", visits: 7 },
+    ],
+  });
+});
+
+test("an answer without a search, or without its counts, still counts", () => {
+  assert.deepEqual(readAnswer({ move: "h6f7", method: "policy" }, 1), {
+    move: "h6f7",
+    simulations: 0,
+    seconds: 0,
+    visits: [],
+  });
+});
+
+test("an answer that isn't a legal move is no answer", () => {
+  for (const bad of [
+    null,
+    "c4g8",
+    {},
+    { error: "Server is busy computing another move; retry shortly" },
+    { move: "a1a8" },
+    { move: "g8c4" },
+  ])
+    assert.equal(readAnswer(bad, 2), null, JSON.stringify(bad));
+  // legal at the first step, but the queen is gone by the second
+  assert.equal(readAnswer(reply, 1), null);
+});
+
+test("counts that make no sense are left out", () => {
+  const visits = [
+    { move: "c4g8", visits: 3 },
+    { move: "c4g8<img>", visits: 9 },
+    { move: "h2h3", visits: -1 },
+    { move: "h2h4", visits: "9" },
+    { move: "g2g3", visits: Infinity },
+    { visits: 4 },
+    null,
+  ];
+  assert.deepEqual(readAnswer({ ...reply, mcts_visits: visits }, 2)?.visits, [
+    { move: "c4g8", visits: 3 },
+  ]);
+  assert.deepEqual(readAnswer({ ...reply, mcts_visits: "x" }, 2)?.visits, []);
 });
 
 function seeded(seed: number): () => number {

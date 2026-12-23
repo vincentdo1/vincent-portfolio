@@ -11,6 +11,7 @@ import {
 import { button } from "@/components/button";
 import { FieldSlot } from "@/components/field/field-slot";
 import { Piece, PIECE_NAMES } from "@/components/work/pieces";
+import { askResnet } from "@/lib/chess/ask";
 import { createSearch } from "@/lib/chess/mcts";
 import {
   forcesMate,
@@ -23,10 +24,12 @@ import {
   squareAt,
   squareName,
   toSan,
+  toUci,
   type Move,
   type Position,
 } from "@/lib/chess/rules";
 import { puzzle } from "@/lib/content";
+import { savesData } from "@/lib/field/device";
 import { setThinking } from "@/lib/field/globe-view";
 
 const START = parseFen(puzzle.fen);
@@ -70,17 +73,23 @@ function advance(game: Game, move: Move): Game {
   };
 }
 
+/** `visits` is 0 when the ResNet names its move without the counts. */
 type Tally = { san: string; move: Move; visits: number };
 
 /** The search runs in slices, so the page stays responsive. */
 const SLICE_MS = 7;
 /** Playouts per frame at most, so the search is slow enough to watch. */
 const PER_FRAME = 45;
+/**
+ * How long someone who asked the ResNet waits before the browser's own search
+ * takes over. Most never wait: it's asked when the board comes into view.
+ */
+const PATIENCE_MS = 3500;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /**
- * A mate in two to solve by hand, or by a small tree search that shows its
- * work: how often it has visited each move.
+ * A mate in two to solve by hand, or to hand to the hosted ResNet. When that
+ * doesn't answer in time, a small tree search in the browser does it instead.
  */
 export function ChessPuzzle() {
   const [game, setGame] = useState(NEW_GAME);
@@ -88,7 +97,8 @@ export function ChessPuzzle() {
   const [cursor, setCursor] = useState(() => squareAt(puzzle.firstFocus));
   const [message, setMessage] = useState<string>(puzzle.prompt);
   const [tallies, setTallies] = useState<Tally[]>([]);
-  const [playouts, setPlayouts] = useState(0);
+  /** Which of the two answered last, in words. */
+  const [credit, setCredit] = useState<string | null>(null);
   const [busy, setBusy] = useState<"search" | "reply" | null>(null);
   const run = useRef(0); // bumped to cancel whatever is in progress
   const board = useRef<HTMLDivElement>(null);
@@ -98,6 +108,20 @@ export function ChessPuzzle() {
     setThinking(false);
   }, []);
   useEffect(() => stop, [stop]);
+
+  // Asked before anyone clicks, so the answers are here by then, and a server
+  // that was asleep gets a head start.
+  useEffect(() => {
+    if (!board.current || savesData()) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      // in turn, because the server works on one position at a time
+      void askResnet(2).then((first) => first && askResnet(1));
+    });
+    observer.observe(board.current);
+    return () => observer.disconnect();
+  }, []);
 
   const targets =
     picked === null
@@ -109,7 +133,7 @@ export function ChessPuzzle() {
     setGame(NEW_GAME);
     setPicked(null);
     setTallies([]);
-    setPlayouts(0);
+    setCredit(null);
     setBusy(null);
     setMessage(puzzle.prompt);
   }
@@ -160,6 +184,7 @@ export function ChessPuzzle() {
     const move = targets.find((m) => moveTo(m) === square);
     if (move !== undefined) {
       stop();
+      setCredit(null);
       void commit(game, move, run.current);
     } else {
       const own = game.position.board[square] * game.position.side > 0;
@@ -182,7 +207,31 @@ export function ChessPuzzle() {
       ?.focus();
   }
 
-  /** Searches one position and resolves to the move it settled on. */
+  /** What the ResNet plays here, or null if it can't say in time. */
+  async function consult(game: Game, ticket: number): Promise<Move | null> {
+    if (game.left === 0) return null;
+    const [answer] = await Promise.all([
+      Promise.race([askResnet(game.left), wait(PATIENCE_MS).then(() => null)]),
+      wait(700), // an answer that's already here still gets asked for
+    ]);
+    if (!answer || run.current !== ticket) return null;
+
+    const legal = legalMoves(game.position);
+    const named = answer.visits.length
+      ? answer.visits
+      : [{ move: answer.move, visits: 0 }];
+    setCredit(puzzle.byResnet(answer.simulations, answer.seconds));
+    setTallies(
+      named.flatMap(({ move: uci, visits }) => {
+        const move = legal.find((m) => toUci(m) === uci);
+        if (move === undefined) return [];
+        return { move, visits, san: toSan(game.position, move) };
+      }),
+    );
+    return legal.find((m) => toUci(m) === answer.move) ?? null;
+  }
+
+  /** Searches one position here, and resolves to the move it settled on. */
   function think(position: Position, ticket: number): Promise<Move | null> {
     const search = createSearch(position, Math.random);
     return new Promise((done) => {
@@ -199,7 +248,7 @@ export function ChessPuzzle() {
           (search.playouts >= 1000 && share > 0.6) || search.playouts >= 12_000;
         if (settled || now - shown > 90) {
           shown = now;
-          setPlayouts(search.playouts);
+          setCredit(puzzle.bySearch(search.playouts));
           setTallies(
             leaders.map((t) => ({ ...t, san: toSan(position, t.move) })),
           );
@@ -216,16 +265,26 @@ export function ChessPuzzle() {
     stop();
     const ticket = run.current;
     let current: Game | null = game.left === 0 ? NEW_GAME : game;
+    let resnet = true; // until it's late once
     setGame(current);
     setPicked(null);
+    setCredit(null);
     while (current && current.left > 0) {
       setBusy("search");
-      setMessage(puzzle.searching);
       setThinking(true);
-      const move = await think(current.position, ticket);
+      let move: Move | null = null;
+      if (resnet) {
+        setMessage(puzzle.asking);
+        move = await consult(current, ticket);
+        if (run.current !== ticket) return;
+        resnet = move !== null;
+        if (!resnet) setMessage(puzzle.late);
+      } else setMessage(puzzle.searching);
+      move ??= await think(current.position, ticket);
       setThinking(false);
       if (move === null) return;
-      setMessage(puzzle.settled(toSan(current.position, move)));
+      const san = toSan(current.position, move);
+      setMessage(resnet ? puzzle.resnetPlays(san) : puzzle.searchPlays(san));
       await wait(900);
       if (run.current !== ticket) return;
       current = await commit(current, move, ticket);
@@ -234,7 +293,7 @@ export function ChessPuzzle() {
     }
   }
 
-  const most = Math.max(1, ...tallies.map((t) => t.visits));
+  const most = Math.max(0, ...tallies.map((t) => t.visits));
 
   return (
     <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_14rem]">
@@ -313,7 +372,7 @@ export function ChessPuzzle() {
                   moveFrom(t.move),
                   moveTo(t.move),
                 ].flatMap((s) => [(s & 7) + 0.5, 7.5 - (s >> 4)]);
-                const share = t.visits / most;
+                const share = most ? t.visits / most : 1;
                 return (
                   <g
                     key={t.san}
@@ -378,7 +437,7 @@ export function ChessPuzzle() {
             className={`${button.outline} aria-disabled:opacity-50`}
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            {game.left === 0 ? puzzle.searchAgain : puzzle.search}
+            {game.left === 0 ? puzzle.askAgain : puzzle.ask}
           </button>
           {(game !== NEW_GAME || busy) && (
             <button
@@ -392,11 +451,16 @@ export function ChessPuzzle() {
           )}
         </div>
 
-        {tallies.length > 0 ? (
-          <table className="mt-5 w-full border-separate border-spacing-y-1 font-mono text-xs">
-            <caption className="mb-1 text-left text-muted-foreground">
-              {puzzle.tally(playouts)}
-            </caption>
+        <p
+          className={`mt-5 text-muted-foreground ${credit ? "font-mono text-xs" : "text-sm leading-relaxed"}`}
+        >
+          {credit ?? puzzle.note}
+        </p>
+        {most > 0 && (
+          <table
+            aria-label={puzzle.visitsLabel}
+            className="mt-1 w-full border-separate border-spacing-y-1 font-mono text-xs"
+          >
             <tbody>
               {tallies.map((t, i) => (
                 <tr key={t.san}>
@@ -405,7 +469,7 @@ export function ChessPuzzle() {
                   </th>
                   <td className="w-full pr-2">
                     <span
-                      className={`block h-2 min-w-px rounded-r-sm ${i === 0 ? "bg-signal" : "bg-(--field)"}`}
+                      className={`block h-2 min-w-px origin-left animate-[grow_0.5s_ease-out] rounded-r-sm ${i === 0 ? "bg-signal" : "bg-(--field)"}`}
                       style={{ width: `${(t.visits / most) * 100}%` }}
                     />
                   </td>
@@ -416,10 +480,6 @@ export function ChessPuzzle() {
               ))}
             </tbody>
           </table>
-        ) : (
-          <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-            {puzzle.note}
-          </p>
         )}
       </div>
     </div>
