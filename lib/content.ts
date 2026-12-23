@@ -84,7 +84,7 @@ export const projects: Project[] = [
     id: "airport-routing",
     name: "Airports routing",
     kicker: "C++20 routing service",
-    body: "A C++20 HTTP/JSON routing service over raw TCP sockets. BFS and Dijkstra search with precomputed centrality, behind a bounded request queue and a fixed worker pool. Deployed with 500 airports and 16,379 directed routes; the numbers below come from three 15-second local load tests on a larger graph.",
+    body: "A C++20 HTTP/JSON routing service over raw TCP sockets. BFS and Dijkstra search with precomputed centrality, behind a bounded request queue and a fixed worker pool. The demo runs the same C++ engine in your browser, on 500 airports and 16,379 directed routes. The numbers below come from three 15-second local load tests of the server on a larger graph.",
     readout: [
       { label: "Throughput", value: "1,650+ rps" },
       { label: "p99", value: "<120 ms" },
