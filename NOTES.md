@@ -17,17 +17,18 @@ These facts have been mixed up before:
   SE-ResNet trained on ~393M Stockfish-evaluated Lichess positions, playing
   with MCTS in the live app. The ResNet–LSTM, the alpha-beta search, and the
   60× per-epoch speedup belong to an older version.
-- **Airport routing.** The deployed service has 500 airports and 16,379
-  routes. The 1,650+ rps and p99 <120 ms come from three 15-second local load
+- **Airport routing.** The live demo runs the C++ engine in the browser, as
+  WebAssembly, on 500 airports and 16,379 routes. No server is deployed. The
+  1,650+ rps and p99 <120 ms are the server's, from three 15-second local load
   tests on a 986-airport graph. Say which is which.
 - **Boeing 1.5×.** A partner system sustained 1.5× its required throughput.
   It isn't a speedup, so keep "spec" next to it.
 - **The two demos on the page.** The puzzle asks the hosted ResNet. When it
   doesn't answer, a small MCTS with random playouts in the browser solves it
   instead, and that one isn't the ResNet. The page always says which of the two
-  answered, so keep that. The route finder has the service's 500 airports,
-  routes, and two searches, rewritten in TypeScript. The time it shows is the
-  browser's, so it says nothing about the C++ service.
+  answered, so keep that. The route finder has the live demo's 500 airports,
+  routes, and two searches, but it's a rewrite in TypeScript and not the C++
+  engine. The time it shows says nothing about the engine or the server.
 
 Northrop Grumman:
 
@@ -68,13 +69,6 @@ Wording:
   `git show ff0f33c:lib/three/shapes.ts`.
 - **A third project.** `components/sections/featured-work.tsx` lays out two by
   name, each beside its demo. A third needs an `<article>` of its own there.
-
-## Known issues
-
-- The airport demo's API (`airport-routing-vmd306.fly.dev`) wasn't responding
-  on 2026-12-05, and still wasn't on 2026-12-23: it drops the connection. The
-  demo page loads, but a route search says "Service offline" until the Fly.io
-  app is running again. The route finder on this site doesn't need it.
 
 ## How it works
 
@@ -118,7 +112,7 @@ the chess demo, which is `backend/app.py` in the playable-chess-AI repo.
 `scripts/build-globe-data.mjs` from the airports-paths repo. It comes from
 OpenFlights under the Open Database License, so the credit under the route
 finder has to stay. `tests/airports.test.ts` checks its answers against ones
-from the C++ service.
+from the C++ engine.
 
 **The Content-Security-Policy** is in `scripts/csp.mjs`, which `npm run build`
 runs after `next build`. It allows each inline script by hash and nothing else
@@ -180,7 +174,7 @@ node scripts/render-share.mjs      # the link preview, favicon.ico, touch icon
 
 ## Deploy
 
-- Cloudflare Workers Builds deploys the production branch (currently `v3`)
+- Cloudflare Workers Builds deploys the production branch (currently `v4`)
   on push. `npm run preview` runs the same Worker locally on port 8787.
 - "No targets deployed" in the deploy log is expected: the vmd306.com custom
   domain is attached in the Cloudflare dashboard, not in `wrangler.jsonc`.
