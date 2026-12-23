@@ -6,8 +6,8 @@ import { isUsedUp } from "@/lib/limit";
 /**
  * What the hosted ResNet plays at one step of the puzzle: GET ?left=2, then
  * ?left=1. The page asks this Worker and the Worker asks the chess server, so
- * the page's content policy stays closed to outside hosts, and the server
- * gets no more than two questions a day from each Cloudflare location.
+ * the page's content policy stays closed to outside hosts. Answers are kept at
+ * each Cloudflare location, so the server only hears from the first visitor.
  */
 
 /** The server behind the chess demo. See .env.example to use another. */

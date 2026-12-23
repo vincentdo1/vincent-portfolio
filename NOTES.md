@@ -72,8 +72,9 @@ Wording:
 ## Known issues
 
 - The airport demo's API (`airport-routing-vmd306.fly.dev`) wasn't responding
-  on 2026-12-05. The demo page loads, but route search fails until the Fly.io
-  app is running again.
+  on 2026-12-05, and still wasn't on 2026-12-23: it drops the connection. The
+  demo page loads, but a route search says "Service offline" until the Fly.io
+  app is running again. The route finder on this site doesn't need it.
 
 ## How it works
 
@@ -124,6 +125,13 @@ runs after `next build`. It allows each inline script by hash and nothing else
 from outside, apart from Cloudflare Web Analytics. Don't add a policy to
 `next.config.ts`: it would replace this one. To use a new outside service,
 add its host here.
+
+Cloudflare's bot protection also adds a script to the live page, a different
+one each time. `worker.mjs` puts a fresh nonce in the policy of every page, and
+Cloudflare copies it onto that script. Only the Worker does this, so it doesn't
+show in `npm start`. After a deploy, look at the live page's console once: a
+"Content Security Policy" error there means Cloudflare added something the
+policy doesn't know.
 
 **The contact form** checks a message in this order: same origin, size, the
 fields, disposable addresses, how many this visitor has sent, whether the

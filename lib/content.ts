@@ -35,6 +35,10 @@ const urls = {
  */
 const thousands = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
 
+/** 0.034 as "34 ms", and 1.87 as "1.9 s". */
+const duration = (seconds: number) =>
+  seconds < 1 ? `${Math.ceil(seconds * 1000)} ms` : `${seconds.toFixed(1)} s`;
+
 /** A two- or three-value instrument readout, rendered as a <dl> grid. */
 export type Readout = { label: string; value: string };
 
@@ -120,10 +124,10 @@ export const puzzle = {
   /** Who answered, and what it took. */
   byResnet: (simulations: number, seconds: number) =>
     simulations
-      ? `ResNet: ${thousands(simulations)} simulations in ${seconds.toFixed(1)} s`
+      ? `ResNet: ${thousands(simulations)} simulations, ${duration(seconds)}`
       : "ResNet, without a search",
   bySearch: (playouts: number) =>
-    `Browser search: ${thousands(playouts)} random playouts`,
+    `Browser search: ${thousands(playouts)} playouts`,
   visitsLabel: "How often the search visited each move",
   visits: thousands,
   reply: (move: string, answer: string) =>
