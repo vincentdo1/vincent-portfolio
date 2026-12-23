@@ -42,6 +42,8 @@ lib/
   chess/                  the rules of chess, a small MCTS, and the
                           questions for the chess server
   contact.ts              what the contact form accepts
+worker.mjs                what runs on Cloudflare: OpenNext's Worker, plus a
+                          nonce in each page's content policy
 scripts/                  browser checks, the build's content policy, and
                           the files generated into lib/ and public/
 tests/                    unit tests

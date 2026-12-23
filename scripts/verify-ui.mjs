@@ -734,7 +734,7 @@ await section("DEMOS", async () => {
   await until("chess-engine", /The ResNet plays Qg8\+/, 3000);
   ok(
     "the ResNet's move is shown with its name and counts",
-    (await answered()) === "ResNet: 64 simulations in 1.9 s, 2 bars",
+    (await answered()) === "ResNet: 64 simulations, 1.9 s, 2 bars",
     await answered(),
   );
   ok(
@@ -759,7 +759,7 @@ await section("DEMOS", async () => {
   );
   ok(
     "and gets the credit",
-    /^Browser search: [\d,]+ random playouts/.test(await answered()),
+    /^Browser search: [\d,]+ playouts/.test(await answered()),
     await answered(),
   );
 
@@ -887,6 +887,14 @@ await section("CONTENT SECURITY POLICY", async () => {
         !/script-src [^;]*'unsafe/.test(value),
       value,
     );
+
+  const nonce = (value) => /'nonce-([^']+)'/.exec(value)?.[1];
+  if (nonce(policy))
+    ok(
+      "Cloudflare's own scripts get a new nonce on every visit",
+      nonce(policy) !== nonce(await policyOf("/")),
+    );
+  else console.log("  SKIP  no nonce here, only the Worker adds one");
 
   const p = await fresh();
   const before = new Set(blocked);
