@@ -201,6 +201,13 @@
   }
 }
 
+/* the bars beside the chess board, as each one arrives */
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* the opening stars fill their space instead of fitting in it */
 .field-still[src*="scatter"] {
   object-fit: cover;

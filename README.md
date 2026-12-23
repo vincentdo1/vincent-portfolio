@@ -4,9 +4,9 @@ Source for [vmd306.com](https://vmd306.com), Vincent Do's portfolio.
 
 Built with Next.js 16 (App Router), React 19, and Tailwind CSS v4. The point
 field behind the page is hand-written WebGL2, and every shape in it is
-generated in code. The chess puzzle and the route finder run in the browser.
-The contact form sends mail through Resend. The site runs on Cloudflare
-Workers through OpenNext.
+generated in code. The route finder runs in the browser, and the chess puzzle
+asks the ResNet from the chess project. The contact form sends mail through
+Resend. The site runs on Cloudflare Workers through OpenNext.
 
 ## Run it
 
@@ -27,6 +27,7 @@ app/
   not-found.tsx           the 404 page
   layout.tsx              metadata and fonts
   api/contact/route.ts    contact form endpoint
+  api/chess/route.ts      asks the chess server about the puzzle
 components/
   sections/               intro, featured work, experience, contact
   profile/                the "How I work" section
@@ -38,7 +39,8 @@ lib/
   content.ts              all copy on the page
   field/                  the point field: shapes, renderer, placement
   airports/               the route graph and its two searches
-  chess/                  the rules of chess, and a small MCTS
+  chess/                  the rules of chess, a small MCTS, and the
+                          questions for the chess server
   contact.ts              what the contact form accepts
 scripts/                  browser checks, the build's content policy, and
                           the files generated into lib/ and public/

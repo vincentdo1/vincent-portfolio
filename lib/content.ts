@@ -94,8 +94,10 @@ export const projects: Project[] = [
 ];
 
 /**
- * The puzzle beside the chess project. tests/chess.test.ts checks that it has
- * exactly one solution, and that the search finds it.
+ * The puzzle beside the chess project. The hosted ResNet answers it, and when
+ * it can't, a plain search in the browser does. The copy has to say which.
+ * tests/chess.test.ts checks that the puzzle has exactly one solution, and
+ * that the browser's search finds it.
  */
 export const puzzle = {
   fen: "r4r1k/pp4pp/7N/8/2Q5/8/1q3PPP/6K1 w - - 0 1",
@@ -106,14 +108,24 @@ export const puzzle = {
   boardLabel: "Chess puzzle, White to move and mate in two",
   prompt:
     "White is two rooks down for a knight and still wins. Pick a piece to start.",
-  search: "Run search",
-  searchAgain: "Search again",
+  ask: "Ask the ResNet",
+  askAgain: "Ask again",
   reset: "Reset the board",
-  note: "Or let a search find it. This one is plain MCTS with random playouts, running in your browser. The ResNet is in the live demo.",
-  searching: "Searching.",
-  tally: (playouts: number) => `Visits in ${thousands(playouts)} playouts`,
+  note: "Or ask the ResNet, which plays from its own server. If it doesn't answer in time, a plain search in your browser steps in.",
+  asking: "Asking the ResNet.",
+  resnetPlays: (move: string) => `The ResNet plays ${move}.`,
+  late: "The ResNet isn't answering, so this is a plain search in your browser.",
+  searching: "Searching in your browser.",
+  searchPlays: (move: string) => `The browser search settled on ${move}.`,
+  /** Who answered, and what it took. */
+  byResnet: (simulations: number, seconds: number) =>
+    simulations
+      ? `ResNet: ${thousands(simulations)} simulations in ${seconds.toFixed(1)} s`
+      : "ResNet, without a search",
+  bySearch: (playouts: number) =>
+    `Browser search: ${thousands(playouts)} random playouts`,
+  visitsLabel: "How often the search visited each move",
   visits: thousands,
-  settled: (move: string) => `The search settled on ${move}.`,
   reply: (move: string, answer: string) =>
     `${move} ${answer} is forced. Now finish it.`,
   wrong: (move: string, left: number) =>

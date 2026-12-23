@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
+import { clientKey } from "../lib/client-key.ts";
 import {
   acceptsMail,
   checkMessage,
-  clientKey,
   isDisposable,
   type DnsReply,
 } from "../lib/contact.ts";

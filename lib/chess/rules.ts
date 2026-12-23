@@ -281,6 +281,16 @@ export function forcesMate(
   });
 }
 
+/** A move the way engines write it, such as c4g8, or e7e8q to promote. */
+export function toUci(move: Move): string {
+  const promotion = movePromotion(move);
+  return (
+    squareName(moveFrom(move)) +
+    squareName(moveTo(move)) +
+    (promotion ? LETTERS[promotion] : "")
+  );
+}
+
 /** A move in standard notation, such as Qg8+ or Rxg8. */
 export function toSan(position: Position, move: Move): string {
   const { board, side } = position;

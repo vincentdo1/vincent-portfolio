@@ -22,8 +22,10 @@ function subscribe(onChange: () => void) {
   };
 }
 
-const allowed = () =>
-  !window.matchMedia(MOTION).matches && connection()?.saveData !== true;
+/** Whether the browser was told to go easy on data. */
+export const savesData = () => connection()?.saveData === true;
+
+const allowed = () => !window.matchMedia(MOTION).matches && !savesData();
 
 /** Null until the page has hydrated: the server can't know. */
 export function useFieldAllowed(): boolean | null {
