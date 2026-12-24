@@ -25,7 +25,7 @@ export function Opening({ id, children }: { id: string; children: ReactNode }) {
         className="-mx-[25%] -mb-20 min-h-52 flex-1 wide:absolute wide:inset-y-0 wide:right-0 wide:m-0 wide:w-[60%]"
       />
 
-      <div className="relative isolate mx-auto w-full max-w-7xl">
+      <div className="relative isolate mx-auto w-full max-w-page">
         {/* keeps the copy readable over the stars, without hiding them */}
         <div
           className="pointer-events-none absolute -inset-x-8 -top-8 -bottom-10 -z-10 bg-linear-to-b from-transparent via-background/75 via-12% to-background wide:hidden"

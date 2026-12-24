@@ -16,6 +16,10 @@
   --m: --spacing(4);
   --safe-area-left: max(var(--m), env(safe-area-inset-left));
   --safe-area-right: max(var(--m), env(safe-area-inset-right));
+  /* The column every section sits in, as `max-w-page`. On big monitors it keeps
+     a laptop's share of the window, so the copy stays near the left edge and
+     off the galaxy. The 110rem is for ultrawides. */
+  --container-page: max(80rem, min(84.5vw, 110rem));
   /* below this the header's Résumé link goes icon-only and readouts stack */
   --breakpoint-xs: 360px;
 }
@@ -77,6 +81,13 @@
 }
 
 @layer base {
+  /* Everything grows with the window past a 14-inch laptop's 1512x860, by its
+     width or its height, whichever allows less. The fixed share keeps browser
+     zoom working there. */
+  html {
+    font-size: max(100%, min(0.345rem + 0.69vw, 0.345rem + 1.21svh, 2.5rem));
+  }
+
   * {
     @apply border-border;
   }

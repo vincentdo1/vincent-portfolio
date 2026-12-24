@@ -28,7 +28,7 @@ export function Readout({
           key={r.label}
           className="flex min-w-0 items-baseline justify-between gap-3 border-l border-border-strong pl-3 xs:block sm:pl-4"
         >
-          <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
+          <dt className="font-mono text-[11px] lg:text-[0.6875rem] uppercase tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
             {r.label}
           </dt>
           <dd className="font-display text-xl uppercase leading-none text-primary xs:mt-1.5 sm:text-2xl">

@@ -32,7 +32,7 @@ export function TopBar() {
     // the header's edges line up with the content below it
     <header className="fixed inset-x-0 top-0 z-40 border-b border-border/60 bg-background/80 px-safe backdrop-blur-md print:hidden">
       <NavSpy ids={SECTION_LINKS.map((l) => l.id)} />
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2">
+      <div className="mx-auto flex h-14 max-w-page items-center justify-between gap-2">
         <a
           href="#top"
           aria-label={`${site.name}, back to top`}

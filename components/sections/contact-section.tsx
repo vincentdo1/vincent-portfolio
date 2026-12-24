@@ -13,7 +13,7 @@ export function ContactSection() {
       aria-labelledby="contact-heading"
       className="relative scroll-mt-14 border-t border-border px-safe py-10"
     >
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
+      <div className="mx-auto flex w-full max-w-page flex-col gap-8 md:flex-row md:items-end md:justify-between">
         <div className="max-w-md">
           <SectionHeading id="contact-heading">Your move</SectionHeading>
           <p className="mt-4 leading-relaxed text-muted-foreground">

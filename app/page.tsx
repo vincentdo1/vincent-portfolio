@@ -76,15 +76,15 @@ export default function Home() {
         <footer className="relative z-10 border-t border-border/60 px-safe py-5 print:hidden">
           {/* DOM order matches visual order, so Tab follows what you see; no
               `order-first` or `flex-col-reverse` here */}
-          <div className="mx-auto max-w-7xl flex flex-col sm:flex-row-reverse items-center justify-between gap-4">
+          <div className="mx-auto max-w-page flex flex-col sm:flex-row-reverse items-center justify-between gap-4">
             <nav
               aria-label="Footer"
               className="flex flex-wrap items-center justify-center gap-1"
             >
-              <MotionToggle className="inline-flex h-11 items-center gap-2 px-4 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-primary" />
+              <MotionToggle className="inline-flex h-11 items-center gap-2 px-4 font-mono text-[11px] lg:text-[0.6875rem] uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-primary" />
               <a
                 href="#top"
-                className="inline-flex items-center gap-2 h-11 px-4 border border-border-strong hover:border-primary hover:text-primary text-muted-foreground transition-colors font-mono text-[11px] uppercase tracking-[0.2em]"
+                className="inline-flex items-center gap-2 h-11 px-4 border border-border-strong hover:border-primary hover:text-primary text-muted-foreground transition-colors font-mono text-[11px] lg:text-[0.6875rem] uppercase tracking-[0.2em]"
               >
                 <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                 Back to top

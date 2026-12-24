@@ -31,7 +31,7 @@ export function ProfileSection() {
 
       <div
         data-field-scope=""
-        className="relative mx-auto w-full max-w-7xl pb-6"
+        className="relative mx-auto w-full max-w-page pb-6"
       >
         {/* the knight stands on the line above the contact band */}
         <FieldStage shape="knight" className="bottom-5 w-1/3" />

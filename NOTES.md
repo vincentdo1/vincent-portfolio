@@ -72,6 +72,11 @@ Wording:
 
 ## How it works
 
+**Big monitors** get the laptop layout, scaled. Past 1512x860 the root font size
+grows with the window, and every section's column (`max-w-page`) keeps the same
+share of the width. Both are in `app/globals.css`. Use rem and not px for sizes,
+or they won't grow.
+
 **The particle field** is one WebGL2 canvas behind the page, written by hand in
 `lib/field/renderer.ts` (about 43 KB gzipped, airport data included).
 

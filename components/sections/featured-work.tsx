@@ -80,7 +80,7 @@ export function FeaturedWork() {
       aria-labelledby="work-heading"
       className="relative scroll-mt-14 px-safe pt-12 pb-8"
     >
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="mx-auto w-full max-w-page">
         <SectionHeading id="work-heading">Featured work</SectionHeading>
 
         <article
