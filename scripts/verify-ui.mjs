@@ -23,6 +23,7 @@ const SIZES = [
   [844, 390],
   [1280, 720],
   [1440, 900],
+  [2560, 1300],
 ];
 
 let pass = 0;
@@ -1054,6 +1055,18 @@ for (const [w, h] of SIZES)
       return bad;
     });
     ok("no clipped header action", clipped.length === 0, clipped.join(","));
+
+    // the name is sized by the window, but the column stops growing
+    const name = await p.evaluate(() => {
+      const range = document.createRange();
+      range.selectNodeContents(document.getElementById("intro-heading"));
+      const column = document.querySelector("header nav").parentElement;
+      return (
+        range.getBoundingClientRect().right -
+        column.getBoundingClientRect().right
+      );
+    });
+    ok("the name stays inside the column", name <= 1, `${name}px past it`);
 
     // 3. fixed header never covers a section heading after an anchor jump
     const covered = [];

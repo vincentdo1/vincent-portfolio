@@ -15,8 +15,9 @@ export function Intro() {
 
       <h1
         id="intro-heading"
-        // fills a phone's width; capped by height on a laptop
-        className="-ml-[0.03em] mt-4 whitespace-nowrap font-display text-[21.5vw] uppercase leading-[0.82] sm:text-[min(17vw,28svh)] wide:text-[min(16vw,27svh)] lg:mt-6"
+        // fills a phone's width; capped by height on a laptop, and at 19rem on
+        // a big monitor, where the name is as wide as the max-w-7xl column
+        className="-ml-[0.03em] mt-4 whitespace-nowrap font-display text-[21.5vw] uppercase leading-[0.82] sm:text-[min(17vw,28svh)] wide:text-[min(16vw,27svh,19rem)] lg:mt-6"
       >
         {intro.title}
       </h1>
